@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block auth_content %}
+
+<style>
+  .signup-card {
+    background: var(--surface);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 32px;
+  }
+
+  .signup-card h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+
+  .signup-card .subtitle {
+    color: var(--slate-600);
+    margin-bottom: 24px;
+  }
+
+  .field {
+    margin-bottom: 18px;
+  }
+
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap input {
+    width: 100%;
+    height: 46px;
+    padding: 0 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg);
+  }
+
+  .input-wrap input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: white;
+  }
+
+  .input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--slate-600);
+  }
+
+  .toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: var(--slate-600);
+  }
+
+  .input-wrap.has-error input {
+    border-color: var(--danger);
+    background: var(--overdue-bg);
+  }
+
+  .field-error {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--overdue-fg);
+  }
+
+  .hint-box {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    background: var(--progress-bg);
+    color: var(--slate-900);
+    font-size: 13px;
+  }
+
+  .hint-box .material-symbols-outlined {
+    color: var(--primary);
+  }
+  .btn-signup {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .btn-signup:hover {
+    background: var(--primary-dark);
+  }
+
+  .signup-footer {
+    margin-top: 24px;
+    text-align: center;
+    color: var(--slate-600);
+  }
+
+  .signup-footer a {
+    color: var(--primary-dark);
+    font-weight: 600;
+  }
+</style>
+
+<div class="signup-card">
+
+  <h1>Create your account</h1>
+  <p class="subtitle">Get started with your semester study planner</p>
+
+  <form method="post">
+    {% csrf_token %}
+
+    {# Errors that don't belong to a specific field #}
+    {% for error in form.non_field_errors %}
+      <p class="field-error">{{ error }}</p>
+    {% endfor %}
+
+    <div class="field">
+      <label for="username">Username</label>
+      <div class="input-wrap {% if form.username.errors %}has-error{% endif %}">
+        <span class="material-symbols-outlined input-icon">alternate_email</span>
+        <input type="text" id="username" name="username"
+               value="{{ form.username.value|default:'' }}"
+               placeholder="e.g. elena_r" autocomplete="username" required>
+      </div>
+      {% for error in form.username.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="field">
+      <label for="password1">Password</label>
+      <div class="input-wrap {% if form.password1.errors %}has-error{% endif %}">
+        <span class="material-symbols-outlined input-icon">lock</span>
+        <input type="password" id="password1" name="password1"
+               placeholder="••••••••" autocomplete="new-password" required>
+        <button type="button" class="toggle-password" data-target="password1"
+                aria-label="Show password">
+          <span class="material-symbols-outlined">visibility</span>
+        </button>
+      </div>
+      {% for error in form.password1.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="field">
+      <label for="password2">Confirm password</label>
+      <div class="input-wrap {% if form.password2.errors %}has-error{% endif %}">
+        <span class="material-symbols-outlined input-icon">lock_reset</span>
+        <input type="password" id="password2" name="password2"
+               placeholder="••••••••" autocomplete="new-password" required>
+        <button type="button" class="toggle-password" data-target="password2"
+                aria-label="Show password">
+          <span class="material-symbols-outlined">visibility</span>
+        </button>
+      </div>
+      {% for error in form.password2.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="hint-box">
+      <span class="material-symbols-outlined">info</span>
+      <span>Password must be at least 8 characters long and can't be only numbers.</span>
+    </div>
+
+    <button type="submit" class="btn-signup">
+      Create account
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </button>
+  </form>
+
+  <p class="signup-footer">
+    Already have an account?
+    <a href="{% url 'accounts:login' %}">Log in</a>
+  </p>
+
+</div>
+
+<script>
+  var buttons = document.querySelectorAll('.toggle-password');
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.dataset.target);
+      var icon = btn.querySelector('.material-symbols-outlined');
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    });
+  });
+</script>
+
+{% endblock %}
