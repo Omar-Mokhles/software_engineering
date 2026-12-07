@@ -1,0 +1,415 @@
+{% extends 'base.html' %}
+
+{% block title %}Tasks{% endblock %}
+{% block breadcrumb %}Tasks{% endblock %}
+
+{% block content %}
+
+<style>
+  .stats{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .stat-label {
+    color: var(--slate-600);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  .stat-number {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .stat-number.red { color: var(--overdue-fg); }
+
+  .stat-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .stat-icon.red   { background: var(--overdue-bg);  color: var(--overdue-fg); }
+  .stat-icon.blue  { background: var(--progress-bg); color: var(--progress-fg); }
+  .stat-icon.green { background: var(--done-bg);     color: var(--done-fg); }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .filter-btn {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--slate-900);
+    font-weight: 500;
+  }
+
+  .filter-btn:hover {
+    background: var(--primary-focus);
+  }
+
+  .filter-btn.active {
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+  }
+
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .table-scroll {
+    overflow-x: auto;     
+  }
+
+  table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+  }
+
+  th {
+    padding: 14px 20px;
+    background: var(--progress-bg);
+    color: var(--slate-600);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  td {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr.task-row:hover td {
+    background: var(--bg);
+  }
+
+  .task-title {
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .task-title:hover {
+    color: var(--primary-dark);
+  }
+
+  .task-desc {
+    max-width: 380px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--slate-600);
+    font-size: 13px;
+  }
+
+  .subject-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .due-cell {
+    white-space: nowrap;
+  }
+
+  tr.completed .task-title,
+  tr.cancelled .task-title {
+    text-decoration: line-through;
+  }
+
+  tr.completed td,
+  tr.cancelled td {
+    color: var(--slate-600);
+    opacity: .75;
+  }
+
+  tr.is-overdue td {
+    background: #FFF7F5;
+  }
+
+  tr.is-overdue .due-cell {
+    color: var(--overdue-fg);
+    font-weight: 600;
+  }
+
+  .overdue-tag {
+    display: none;
+    margin-left: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--overdue-bg);
+    color: var(--overdue-fg);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  tr.is-overdue .overdue-tag {
+    display: inline-block;
+  }
+
+  .row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: var(--slate-600);
+  }
+
+  .icon-btn:hover {
+    background: var(--bg);
+    color: var(--slate-900);
+  }
+
+  .icon-btn.delete:hover {
+    background: var(--overdue-bg);
+    color: var(--danger);
+  }
+
+  .table-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--progress-bg);
+    color: var(--slate-600);
+    font-size: 13px;
+  }
+
+  #noFilterResults {
+    display: none;
+  }
+
+  @media (max-width: 700px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="page-header">
+  <div>
+    <h1>Tasks</h1>
+    <p>Every assignment, reading and exam across your subjects.</p>
+  </div>
+
+  <div class="header-actions">
+    <a class="btn btn-primary" href="{% url 'planner:task_create' %}">
+      <span class="material-symbols-outlined">add</span>Add Task
+    </a>
+  </div>
+</div>
+
+{% if tasks %}
+
+<div class="stats">
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">Overdue</p>
+      <p class="stat-number red" id="overdueCount">0</p>
+    </div>
+    <span class="stat-icon red"><span class="material-symbols-outlined">warning</span></span>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">In Progress</p>
+      <p class="stat-number" id="progressCount">0</p>
+    </div>
+    <span class="stat-icon blue"><span class="material-symbols-outlined">autorenew</span></span>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">Completed</p>
+      <p class="stat-number" id="doneCount">0</p>
+    </div>
+    <span class="stat-icon green"><span class="material-symbols-outlined">check_circle</span></span>
+  </div>
+</div>
+
+<div class="filters">
+  <button type="button" class="filter-btn active" data-filter="all">All (<span data-count="all">0</span>)</button>
+  <button type="button" class="filter-btn" data-filter="pending">Pending (<span data-count="pending">0</span>)</button>
+  <button type="button" class="filter-btn" data-filter="in_progress">In Progress (<span data-count="in_progress">0</span>)</button>
+  <button type="button" class="filter-btn" data-filter="completed">Completed (<span data-count="completed">0</span>)</button>
+  <button type="button" class="filter-btn" data-filter="cancelled">Cancelled (<span data-count="cancelled">0</span>)</button>
+</div>
+
+<div class="table-card">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Subject</th>
+          <th>Due date</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for task in tasks %}
+        <tr class="task-row {{ task.status }}"
+            data-status="{{ task.status }}"
+            data-due="{{ task.due_date|date:'Y-m-d' }}">
+
+          <td>
+            <a class="task-title" href="{% url 'planner:task_detail' task.pk %}">{{ task.title }}</a>
+            {% if task.description %}
+              <p class="task-desc">{{ task.description }}</p>
+            {% endif %}
+          </td>
+
+          <td>
+            <span class="subject-cell">
+              <span class="dot" style="background: {{ task.subject.color }}"></span>
+              {{ task.subject.name }}
+            </span>
+          </td>
+
+          <td class="due-cell">
+            {% if task.due_date %}{{ task.due_date|date:"M d, Y" }}{% else %}No due date{% endif %}
+            <span class="overdue-tag">Overdue</span>
+          </td>
+
+          <td><span class="badge {{ task.status }}">{{ task.get_status_display }}</span></td>
+
+          <td>
+            <div class="row-actions">
+              <a class="icon-btn" href="{% url 'planner:task_update' task.pk %}" aria-label="Edit {{ task.title }}">
+                <span class="material-symbols-outlined">edit</span>
+              </a>
+              <a class="icon-btn delete" href="{% url 'planner:task_delete' task.pk %}" aria-label="Delete {{ task.title }}">
+                <span class="material-symbols-outlined">delete</span>
+              </a>
+            </div>
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="empty" id="noFilterResults">No tasks with this status.</p>
+
+  <div class="table-footer">
+    Showing <span id="shownCount">0</span> of {{ tasks.count }} task{{ tasks.count|pluralize }}
+  </div>
+</div>
+
+{% else %}
+
+<div class="table-card">
+  <div class="empty">
+    <span class="material-symbols-outlined">task_alt</span>
+    <p><b>No tasks yet</b></p>
+    <p style="margin-bottom: 16px">Add your first task to start planning.</p>
+    <a class="btn btn-primary" href="{% url 'planner:task_create' %}">
+      <span class="material-symbols-outlined">add</span>Add Task
+    </a>
+  </div>
+</div>
+
+{% endif %}
+
+<script>
+  var rows = document.querySelectorAll('.task-row');
+  var filterButtons = document.querySelectorAll('.filter-btn');
+
+  if (rows.length > 0) {
+
+    var now = new Date();
+    var today = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0');
+
+    var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
+    var overdue = 0;
+
+    rows.forEach(function (row) {
+      var status = row.dataset.status;
+      if (counts[status] !== undefined) counts[status]++;
+
+      var notFinished = (status === 'pending' || status === 'in_progress');
+      if (notFinished && row.dataset.due && row.dataset.due < today) {
+        row.classList.add('is-overdue');
+        overdue++;
+      }
+    });
+
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+      el.textContent = counts[el.dataset.count];
+    });
+    document.getElementById('overdueCount').textContent = overdue;
+    document.getElementById('progressCount').textContent = counts.in_progress;
+    document.getElementById('doneCount').textContent = counts.completed;
+    document.getElementById('shownCount').textContent = rows.length;
+
+    var noResults = document.getElementById('noFilterResults');
+    var shownCount = document.getElementById('shownCount');
+
+    filterButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var filter = button.dataset.filter;
+        var visible = 0;
+
+        filterButtons.forEach(function (b) { b.classList.remove('active'); });
+        button.classList.add('active');
+
+        rows.forEach(function (row) {
+          var show = (filter === 'all' || row.dataset.status === filter);
+          row.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+
+        shownCount.textContent = visible;
+        noResults.style.display = (visible === 0) ? 'block' : 'none';
+      });
+    });
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,497 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Subjects{% endblock %}
+
+{% block content %}
+
+<style>
+  .form-layout {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .form-card {
+    padding: 32px;
+  }
+
+  .form-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .form-card-header h2 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+
+  .form-card-header p {
+    color: var(--slate-600);
+  }
+
+  .form-card-header .material-symbols-outlined {
+    font-size: 28px;
+    color: var(--primary);
+  }
+
+  .field {
+    margin-bottom: 24px;
+  }
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .label-row label {
+    font-weight: 500;
+  }
+
+  .label-row .required {
+    color: var(--overdue-fg);
+  }
+
+  .label-row .optional {
+    color: var(--slate-600);
+    font-weight: 400;
+    font-size: 13px;
+  }
+
+  .label-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate-600);
+  }
+
+  .field input[type="text"],
+  .field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--bg);
+  }
+
+  .field input[type="text"] {
+    height: 48px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .field textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: white;
+  }
+
+  .field.has-error input,
+  .field.has-error textarea {
+    border-color: var(--danger);
+    background: var(--overdue-bg);
+  }
+
+  .field-help {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--slate-600);
+  }
+
+  .field-error {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--overdue-fg);
+  }
+
+  .color-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-dark);
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 10px;
+  }
+
+  .swatch {
+    display: grid;
+    place-items: center;
+    height: 48px;
+    border: 0;
+    border-radius: 12px;
+    color: white;
+  }
+
+  .swatch:hover {
+    opacity: .85;
+  }
+
+  .swatch .material-symbols-outlined {
+    display: none;
+  }
+
+  .swatch.selected {
+    box-shadow: 0 0 0 3px white, 0 0 0 5px var(--slate-900);
+  }
+
+  .swatch.selected .material-symbols-outlined {
+    display: block;
+  }
+
+  .swatch-custom {
+    position: relative;
+    height: 48px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: var(--slate-600);
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .swatch-custom input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .btn-delete {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--overdue-fg);
+    font-weight: 600;
+  }
+
+  .btn-delete:hover {
+    background: var(--overdue-bg);
+  }
+
+  .actions-right {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+  }
+
+  .preview-card {
+    padding: 22px;
+  }
+
+  .preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--slate-600);
+  }
+
+  .live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--done-fg);
+  }
+
+  .live::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--done-fg);
+  }
+
+  .preview-subject {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-top: 4px solid #3357FF;
+    border-radius: 14px;
+  }
+
+  .preview-subject h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 17px;
+  }
+
+  .preview-subject h3 span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .preview-desc {
+    margin-bottom: 14px;
+    color: var(--slate-600);
+    word-break: break-word;
+  }
+
+  .preview-meta {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--progress-bg);
+    color: var(--progress-fg);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tip-box {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--progress-bg);
+    font-size: 13px;
+  }
+
+  .tip-box .material-symbols-outlined {
+    color: var(--primary);
+  }
+
+  .tip-box b {
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  @media (max-width: 960px) {
+    .form-layout { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 560px) {
+    .form-card { padding: 20px; }
+    .swatches { grid-template-columns: repeat(3, 1fr); }
+    .form-actions { flex-direction: column-reverse; align-items: stretch; }
+    .actions-right { flex-direction: column-reverse; margin-left: 0; }
+    .actions-right .btn, .btn-delete { justify-content: center; }
+  }
+</style>
+
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p>Set the name, description and color of your subject.</p>
+  </div>
+
+  <div class="header-actions">
+    <a class="btn" href="{% url 'planner:subject_list' %}">
+      <span class="material-symbols-outlined">arrow_back</span>Back to Subjects
+    </a>
+  </div>
+</div>
+
+<div class="form-layout">
+
+  <form method="post" class="card form-card">
+    {% csrf_token %}
+
+    <div class="form-card-header">
+      <div>
+        <h2>Subject Details</h2>
+        <p>Configure the subject name, description and its color marker.</p>
+      </div>
+      <span class="material-symbols-outlined">school</span>
+    </div>
+
+    {% for error in form.non_field_errors %}
+      <p class="field-error">{{ error }}</p>
+    {% endfor %}
+
+    <div class="field {% if form.name.errors %}has-error{% endif %}">
+      <div class="label-row">
+        <label for="name">Subject Name <span class="required">*</span></label>
+        <span class="label-note"><span id="nameCount">0</span> / 100</span>
+      </div>
+      <input type="text" id="name" name="name" maxlength="100"
+             value="{{ form.name.value|default:'' }}"
+             placeholder="e.g. CS301: Relational Databases" required>
+      <p class="field-help">Include the course code to find it faster.</p>
+      {% for error in form.name.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="field {% if form.description.errors %}has-error{% endif %}">
+      <div class="label-row">
+        <label for="description">Description <span class="optional">(optional)</span></label>
+      </div>
+      <textarea id="description" name="description"
+                placeholder="What is this subject about?">{{ form.description.value|default:'' }}</textarea>
+      {% for error in form.description.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label>Subject Color &amp; Identity</label>
+        <span class="color-name" id="colorName">Ocean Blue</span>
+      </div>
+
+      {# This hidden input is what gets sent to Django #}
+      <input type="hidden" id="colorValue" name="color"
+             value="{{ form.color.value|default:'#3357FF' }}">
+
+      <div class="swatches">
+        <button type="button" class="swatch" data-color="#3357FF" data-name="Ocean Blue" style="background:#3357FF" aria-label="Ocean Blue"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#8B5CF6" data-name="Violet"     style="background:#8B5CF6" aria-label="Violet"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#10B981" data-name="Emerald"    style="background:#10B981" aria-label="Emerald"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#F59E0B" data-name="Amber"      style="background:#F59E0B" aria-label="Amber"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#EC4899" data-name="Pink"       style="background:#EC4899" aria-label="Pink"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#06B6D4" data-name="Cyan"       style="background:#06B6D4" aria-label="Cyan"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#6366F1" data-name="Indigo"     style="background:#6366F1" aria-label="Indigo"><span class="material-symbols-outlined">check</span></button>
+        <button type="button" class="swatch" data-color="#F97316" data-name="Orange"     style="background:#F97316" aria-label="Orange"><span class="material-symbols-outlined">check</span></button>
+
+        <label class="swatch-custom" title="Pick a custom color">
+          <span class="material-symbols-outlined">palette</span>
+          <input type="color" id="colorPicker" value="#3357FF">
+        </label>
+      </div>
+
+      {% for error in form.color.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      {# The delete link shows only when editing an existing subject #}
+      {% if form.instance.pk %}
+      <a class="btn-delete" href="{% url 'planner:subject_delete' form.instance.pk %}">
+        <span class="material-symbols-outlined">delete</span>Delete Subject
+      </a>
+      {% endif %}
+
+      <div class="actions-right">
+        <a class="btn" href="{% url 'planner:subject_list' %}">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          <span class="material-symbols-outlined">check</span>Save Subject
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <aside>
+    <div class="card preview-card">
+      <div class="preview-head">
+        <span>Live preview</span>
+        <span class="live">Real-time reflection</span>
+      </div>
+
+      <div class="preview-subject" id="pvCard">
+        <h3>
+          <span class="dot" id="pvDot"></span>
+          <span id="pvName">Subject name</span>
+        </h3>
+        <p class="preview-desc" id="pvDesc">No description yet.</p>
+        <span class="preview-meta">0 tasks</span>
+      </div>
+
+      <div class="tip-box">
+        <span class="material-symbols-outlined">palette</span>
+        <div>
+          <b>Color Consistency Tip</b>
+          Use contrasting colors for subjects you study on the same day. It makes your task lists easier to scan.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  var nameInput   = document.getElementById('name');
+  var descInput   = document.getElementById('description');
+  var colorValue  = document.getElementById('colorValue');
+  var colorPicker = document.getElementById('colorPicker');
+  var colorName   = document.getElementById('colorName');
+  var swatches    = document.querySelectorAll('.swatch');
+
+  var nameCount = document.getElementById('nameCount');
+  var pvCard    = document.getElementById('pvCard');
+  var pvDot     = document.getElementById('pvDot');
+  var pvName    = document.getElementById('pvName');
+  var pvDesc    = document.getElementById('pvDesc');
+
+  function updateText() {
+    nameCount.textContent = nameInput.value.length;
+    pvName.textContent = nameInput.value.trim() || 'Subject name';
+    pvDesc.textContent = descInput.value.trim() || 'No description yet.';
+  }
+
+  function setColor(hex) {
+    colorValue.value = hex;
+    colorPicker.value = hex;
+    pvCard.style.borderTopColor = hex;
+    pvDot.style.background = hex;
+
+    var label = 'Custom';
+    swatches.forEach(function (swatch) {
+      var active = swatch.dataset.color.toLowerCase() === hex.toLowerCase();
+      swatch.classList.toggle('selected', active);
+      if (active) label = swatch.dataset.name;
+    });
+    colorName.textContent = label;
+  }
+
+  nameInput.addEventListener('input', updateText);
+  descInput.addEventListener('input', updateText);
+
+  swatches.forEach(function (swatch) {
+    swatch.addEventListener('click', function () {
+      setColor(swatch.dataset.color);
+    });
+  });
+
+  colorPicker.addEventListener('input', function () {
+    setColor(colorPicker.value);
+  });
+
+  updateText();
+  setColor(colorValue.value);
+</script>
+
+{% endblock %}

@@ -1,11 +1,291 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    <h1>LOKI</h1>
-</body>
-</html>
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .stat-label {
+    color: var(--slate-600);
+    margin-bottom: 4px;
+  }
+
+  .stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .stat-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  .stat-icon.blue  { background: var(--progress-bg); color: var(--progress-fg); }
+  .stat-icon.green { background: var(--done-bg);     color: var(--done-fg); }
+  .stat-icon.gray  { background: var(--pending-bg);  color: var(--pending-fg); }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-header h2 {
+    font-size: 18px;
+  }
+
+  .panel-link {
+    color: var(--primary-dark);
+    font-weight: 600;
+  }
+
+  .panel-link:hover {
+    text-decoration: underline;
+  }
+
+  .task-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .task-row:last-child {
+    border-bottom: none;
+  }
+
+  .task-row:hover {
+    background: var(--bg);
+  }
+
+  .task-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .task-subject {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--slate-600);
+    font-size: 13px;
+  }
+
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .task-date {
+    color: var(--slate-600);
+    font-size: 13px;
+  }
+
+  .subject-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .subject-row:hover {
+    background: var(--bg);
+  }
+
+  .subject-bar {
+    width: 4px;
+    height: 36px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .subject-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .subject-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .subject-count {
+    color: var(--slate-600);
+    font-size: 13px;
+  }
+
+  .panel-footer {
+    padding: 14px 20px;
+    text-align: center;
+  }
+
+  @media (max-width: 1000px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: 1fr; }
+    .task-row { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Welcome back, {{ user.username }}. Here is your study overview.</p>
+  </div>
+
+  <div class="header-actions">
+    <a class="btn" href="{% url 'planner:subject_create' %}">
+      <span class="material-symbols-outlined">add</span>Add Subject
+    </a>
+    <a class="btn btn-primary" href="{% url 'planner:task_create' %}">
+      <span class="material-symbols-outlined">add</span>Add Task
+    </a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">Subjects</p>
+      <p class="stat-number">{{ subjects.count }}</p>
+    </div>
+    <span class="stat-icon"><span class="material-symbols-outlined">menu_book</span></span>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">All Tasks</p>
+      <p class="stat-number">{{ total_tasks }}</p>
+    </div>
+    <span class="stat-icon gray"><span class="material-symbols-outlined">assignment</span></span>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">In Progress</p>
+      <p class="stat-number">{{ active_tasks }}</p>
+    </div>
+    <span class="stat-icon blue"><span class="material-symbols-outlined">autorenew</span></span>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <p class="stat-label">Completed</p>
+      <p class="stat-number">{{ completed_tasks }}</p>
+    </div>
+    <span class="stat-icon green"><span class="material-symbols-outlined">check_circle</span></span>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Next tasks by due date</h2>
+      <a class="panel-link" href="{% url 'planner:task_list' %}">View all tasks</a>
+    </div>
+
+    {% for task in recent_tasks %}
+    <a class="task-row" href="{% url 'planner:task_detail' task.pk %}">
+      <div>
+        <p class="task-title">{{ task.title }}</p>
+        <p class="task-subject">
+          <span class="dot" style="background: {{ task.subject.color }}"></span>
+          {{ task.subject.name }}
+        </p>
+      </div>
+
+      <div class="task-meta">
+        <span class="task-date">
+          {% if task.due_date %}{{ task.due_date|date:"M d, Y" }}{% else %}No due date{% endif %}
+        </span>
+        <span class="badge {{ task.status }}">{{ task.get_status_display }}</span>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty">
+      <span class="material-symbols-outlined">task_alt</span>
+      <p>No open tasks. Add your first task to get started.</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>My Subjects</h2>
+      <a class="panel-link" href="{% url 'planner:subject_create' %}">Add Subject</a>
+    </div>
+
+    {% for subject in subjects|slice:":5" %}
+    <a class="subject-row" href="{% url 'planner:subject_detail' subject.pk %}">
+      <span class="subject-bar" style="background: {{ subject.color }}"></span>
+      <div class="subject-info">
+        <p class="subject-name">{{ subject.name }}</p>
+        <p class="subject-count">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</p>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty">
+      <span class="material-symbols-outlined">menu_book</span>
+      <p>No subjects yet.</p>
+    </div>
+    {% endfor %}
+
+    <div class="panel-footer">
+      <a class="panel-link" href="{% url 'planner:subject_list' %}">Manage all subjects</a>
+    </div>
+  </section>
+
+</div>
+
+{% endblock %}
