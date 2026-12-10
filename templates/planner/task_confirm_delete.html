@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete task{% endblock %}
+
+{% block content %}
+
+<style>
+  .confirm { max-width: 560px; padding-top: 24px; }
+  .confirm h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -.03em; line-height: 1.06; overflow-wrap: anywhere; }
+  .confirm .lead { margin: 14px 0 32px; color: var(--muted); }
+  .confirm .ref { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .confirm .actions-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+</style>
+
+<div class="confirm">
+  <h1>Delete “{{ task.title }}”?</h1>
+  <p class="lead">This can't be undone.</p>
+
+  <p class="ref">
+    <span class="dot" style="background: {{ task.subject.color }}"></span>{{ task.subject.name }}
+  </p>
+
+  <form method="post" class="actions-row">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">
+      <svg class="icon"><use href="#i-trash"/></svg>Delete task
+    </button>
+    <a class="btn" href="{% url 'planner:task_detail' task.pk %}">Cancel</a>
+  </form>
+</div>
+
+{% endblock %}
