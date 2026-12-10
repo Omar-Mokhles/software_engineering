@@ -47,6 +47,10 @@ Priorities follow MoSCoW. Every story was checked against INVEST.
 | US-17 | As a student, I want to see overdue tasks highlighted so that I notice immediately what I have missed. | Could | tasks |
 | US-18 | As an administrator, I want to manage users, subjects and tasks from the admin panel so that I can fix data problems and support students. | Should | admin |
 | US-19 | As an administrator, I want to search and filter tasks by status and due date in the admin panel so that I can investigate problems quickly. | Could | admin |
+| US-20 | As a student, I want to search my tasks by a keyword in the title or description so that I can quickly find a specific task. | Could | tasks |
+| US-21 | As a student, I want to change my password so that I can keep my account secure. | Should | auth |
+| US-22 | As a student, I want to set a priority (Low, Medium, High) for each task so that I can decide what to do first. | Should | tasks |
+
 
 ## 3. Acceptance criteria (Gherkin)
 
