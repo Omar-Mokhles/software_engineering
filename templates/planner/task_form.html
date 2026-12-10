@@ -1,233 +1,48 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ title }}{% endblock %}
-{% block breadcrumb %}Tasks{% endblock %}
 
 {% block content %}
 
 <style>
-  .form-card {
-    max-width: 720px;
-    padding: 32px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 4px solid var(--primary);
-    border-radius: 16px;
-  }
-
-  .form-card-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-
-  .form-card-header h2 {
-    font-size: 22px;
-    margin-bottom: 4px;
-  }
-
-  .form-card-header p {
-    color: var(--slate-600);
-  }
-
-  .form-card-header .material-symbols-outlined {
-    font-size: 28px;
-    color: var(--primary);
-  }
-
-  .field {
-    margin-bottom: 24px;
-  }
-
-  .label-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-  }
-
-  .label-row label {
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--overdue-fg);
-  }
-
-  .optional {
-    color: var(--slate-600);
-    font-weight: 400;
-    font-size: 13px;
-  }
-
-  .label-note {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--slate-600);
-  }
-
-  .field input[type="text"],
-  .field input[type="date"],
-  .field select,
-  .field textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 14px;
-    background: var(--bg);
-  }
-
-  .field input[type="text"],
-  .field input[type="date"],
-  .field select {
-    height: 48px;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .field textarea {
-    min-height: 120px;
-    resize: vertical;
-  }
-
-  .field input:focus,
-  .field select:focus,
-  .field textarea:focus {
-    outline: none;
-    border-color: var(--primary);
-    background: white;
-  }
-
-  .field.has-error input,
-  .field.has-error select,
-  .field.has-error textarea {
-    border-color: var(--danger);
-    background: var(--overdue-bg);
-  }
-
-  .field-help {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--slate-600);
-  }
-
-  .field-error {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--overdue-fg);
-  }
-
-  .two-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .past-warning {
-    display: none;
-    gap: 10px;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-    font-size: 13px;
-  }
-
-  .past-warning .material-symbols-outlined {
-    font-size: 20px;
-  }
-
-  .form-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 32px;
-  }
-
-  .btn-delete {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: var(--overdue-fg);
-    font-weight: 600;
-  }
-
-  .btn-delete:hover {
-    background: var(--overdue-bg);
-  }
-
-  .no-subjects {
-    padding: 14px 16px;
-    margin-bottom: 24px;
-    border-radius: 12px;
-    background: var(--progress-bg);
-    color: var(--progress-fg);
-  }
-
-  .no-subjects a {
-    font-weight: 600;
-    text-decoration: underline;
-  }
-
-  @media (max-width: 600px) {
-    .form-card { padding: 20px; }
-    .two-cols { grid-template-columns: 1fr; gap: 0; }
-    .form-actions { flex-wrap: wrap; }
-    .form-actions .btn { flex: 1; justify-content: center; }
-    .btn-delete { margin-left: 0; width: 100%; justify-content: center; }
-  }
+  .form { max-width: 600px; }
+  .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .no-subjects { margin-bottom: 28px; padding: 12px 16px; border-left: 2px solid var(--lamp); background: var(--deep); }
+  .no-subjects a { color: var(--lamp); text-decoration: underline; text-underline-offset: 3px; }
+  .past-warning { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; color: var(--coral); font-size: .875rem; }
+  .past-warning .icon { margin-top: 2px; }
+  input[type="date"] { color-scheme: dark; }
+  @media (max-width: 640px) { .two-cols { grid-template-columns: 1fr; gap: 0; } }
 </style>
 
-<div class="page-header">
+<a class="back" href="{% url 'planner:task_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Tasks</a>
+
+<div class="head">
   <div>
     <h1>{{ title }}</h1>
-    <p>Assign study work to a subject and set a due date.</p>
-  </div>
-
-  <div class="header-actions">
-    <a class="btn" href="{% url 'planner:task_list' %}">
-      <span class="material-symbols-outlined">arrow_back</span>Back to Tasks
-    </a>
+    <p>Pick a subject, name the task and set when it's due.</p>
   </div>
 </div>
 
-<form method="post" class="form-card">
+<form method="post" class="form">
   {% csrf_token %}
-
-  <div class="form-card-header">
-    <div>
-      <h2>Task Details</h2>
-      <p>Choose the subject, give the task a title and set its deadline.</p>
-    </div>
-    <span class="material-symbols-outlined">assignment_add</span>
-  </div>
 
   {% for error in form.non_field_errors %}
     <p class="field-error">{{ error }}</p>
   {% endfor %}
 
-  {# A task needs a subject, so warn if there are none #}
+  {# A task needs a subject, so say so when there are none #}
   {% if not form.subject.field.queryset %}
   <div class="no-subjects">
     You don't have any subjects yet.
-    <a href="{% url 'planner:subject_create' %}">Create a subject first</a>, then come back to add tasks.
+    <a href="{% url 'planner:subject_create' %}">Add a subject</a> first, then come back to add tasks.
   </div>
   {% endif %}
 
   <div class="field {% if form.subject.errors %}has-error{% endif %}">
-    <div class="label-row">
-      <label for="subject">Subject <span class="required">*</span></label>
-    </div>
+    <div class="label-row"><label for="subject">Subject</label></div>
     <select id="subject" name="subject" required>
-      <option value="">Select a subject...</option>
+      <option value="">Select a subject</option>
       {% for subject in form.subject.field.queryset %}
         <option value="{{ subject.pk }}"
           {% if form.subject.value|stringformat:"s" == subject.pk|stringformat:"s" %}selected{% endif %}>
@@ -235,57 +50,49 @@
         </option>
       {% endfor %}
     </select>
-    {% for error in form.subject.errors %}
-      <p class="field-error">{{ error }}</p>
-    {% endfor %}
+    {% for error in form.subject.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   </div>
 
   <div class="field {% if form.title.errors %}has-error{% endif %}">
     <div class="label-row">
-      <label for="title">Task Title <span class="required">*</span></label>
-      <span class="label-note"><span id="titleCount">0</span> / 200</span>
+      <label for="title">Title</label>
+      <span class="note"><span id="titleCount">0</span> / 200</span>
     </div>
     <input type="text" id="title" name="title" maxlength="200"
            value="{{ form.title.value|default:'' }}"
-           placeholder="e.g. Prepare Database Normalization Exercise" required>
-    {% for error in form.title.errors %}
-      <p class="field-error">{{ error }}</p>
-    {% endfor %}
+           placeholder="e.g. Database normalization exercise" required>
+    {% for error in form.title.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   </div>
 
   <div class="field {% if form.description.errors %}has-error{% endif %}">
     <div class="label-row">
-      <label for="description">Description <span class="optional">(optional)</span></label>
+      <label for="description">Description</label>
+      <span class="opt">optional</span>
     </div>
     <textarea id="description" name="description"
-              placeholder="Add any details that help you finish this task">{{ form.description.value|default:'' }}</textarea>
-    {% for error in form.description.errors %}
-      <p class="field-error">{{ error }}</p>
-    {% endfor %}
+              placeholder="Anything that helps you finish it">{{ form.description.value|default:'' }}</textarea>
+    {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   </div>
 
   <div class="two-cols">
 
     <div class="field {% if form.due_date.errors %}has-error{% endif %}">
       <div class="label-row">
-        <label for="id_due_date">Due Date <span class="optional">(optional)</span></label>
+        <label for="id_due_date">Due date</label>
+        <span class="opt">optional</span>
       </div>
       {# Django draws this input so the date format is always correct #}
       {{ form.due_date }}
-      {% for error in form.due_date.errors %}
-        <p class="field-error">{{ error }}</p>
-      {% endfor %}
+      {% for error in form.due_date.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
 
-      <div class="past-warning" id="pastWarning">
-        <span class="material-symbols-outlined">warning</span>
-        <span>This due date is in the past. The task will show as overdue.</span>
+      <div class="past-warning" id="pastWarning" hidden>
+        <svg class="icon"><use href="#i-warn"/></svg>
+        <span>This date has passed. The task will show as late.</span>
       </div>
     </div>
 
     <div class="field {% if form.status.errors %}has-error{% endif %}">
-      <div class="label-row">
-        <label for="status">Status <span class="required">*</span></label>
-      </div>
+      <div class="label-row"><label for="status">Status</label></div>
       <select id="status" name="status" required>
         {% with current=form.status.value|default:'pending' %}
         <option value="pending"     {% if current == 'pending' %}selected{% endif %}>Pending</option>
@@ -294,57 +101,55 @@
         <option value="cancelled"   {% if current == 'cancelled' %}selected{% endif %}>Cancelled</option>
         {% endwith %}
       </select>
-      {% for error in form.status.errors %}
-        <p class="field-error">{{ error }}</p>
-      {% endfor %}
+      {% for error in form.status.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
 
   </div>
 
   <div class="form-actions">
     <button type="submit" class="btn btn-primary">
-      <span class="material-symbols-outlined">check</span>Save Task
+      <svg class="icon"><use href="#i-check"/></svg>Save task
     </button>
     <a class="btn" href="{% url 'planner:task_list' %}">Cancel</a>
 
     {# Delete shows only when editing an existing task #}
     {% if form.instance.pk %}
-    <a class="btn-delete" href="{% url 'planner:task_delete' form.instance.pk %}">
-      <span class="material-symbols-outlined">delete</span>Delete
+    <a class="btn-text danger push" href="{% url 'planner:task_delete' form.instance.pk %}">
+      <svg class="icon"><use href="#i-trash"/></svg>Delete task
     </a>
     {% endif %}
   </div>
 </form>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var titleInput = document.getElementById('title');
-  var titleCount = document.getElementById('titleCount');
-  var dueInput   = document.getElementById('id_due_date');
-  var statusSel  = document.getElementById('status');
-  var warning    = document.getElementById('pastWarning');
+  (function () {
+    var titleInput = document.getElementById('title');
+    var titleCount = document.getElementById('titleCount');
+    var dueInput   = document.getElementById('id_due_date');
+    var statusSel  = document.getElementById('status');
+    var warning    = document.getElementById('pastWarning');
 
-  function updateCount() {
-    titleCount.textContent = titleInput.value.length;
-  }
+    function updateCount() { titleCount.textContent = titleInput.value.length; }
 
-  function checkPastDate() {
-    var now = new Date();
-    var today = now.getFullYear() + '-' +
-                String(now.getMonth() + 1).padStart(2, '0') + '-' +
-                String(now.getDate()).padStart(2, '0');
+    function checkPastDate() {
+      var now = new Date();
+      var today = now.getFullYear() + '-' +
+                  String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                  String(now.getDate()).padStart(2, '0');
+      var open = Taskat.isOpen(statusSel.value);
+      var isPast = dueInput.value && dueInput.value < today;
+      warning.hidden = !(open && isPast);
+    }
 
-    var notFinished = (statusSel.value === 'pending' || statusSel.value === 'in_progress');
-    var isPast = dueInput.value && dueInput.value < today;
+    titleInput.addEventListener('input', updateCount);
+    dueInput.addEventListener('change', checkPastDate);
+    statusSel.addEventListener('change', checkPastDate);
 
-    warning.style.display = (notFinished && isPast) ? 'flex' : 'none';
-  }
-
-  titleInput.addEventListener('input', updateCount);
-  dueInput.addEventListener('change', checkPastDate);
-  statusSel.addEventListener('change', checkPastDate);
-
-  updateCount();
-  checkPastDate();
+    updateCount();
+    checkPastDate();
+  })();
 </script>
-
 {% endblock %}

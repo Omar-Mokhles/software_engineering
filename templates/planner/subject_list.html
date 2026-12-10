@@ -1,292 +1,121 @@
 {% extends 'base.html' %}
 
 {% block title %}Subjects{% endblock %}
-{% block breadcrumb %}Subjects{% endblock %}
 
 {% block content %}
 
 <style>
-  .search-box {
+  .search { position: relative; max-width: 420px; margin-bottom: 36px; }
+  .search .icon { position: absolute; left: 14px; top: 14px; color: var(--muted); pointer-events: none; }
+  .search input { padding-left: 44px; }
+
+  .subject-rows { list-style: none; margin: 0 -12px; padding: 0; }
+  .subject-row {
     position: relative;
-    max-width: 360px;
-    margin-bottom: 24px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 20px;
+    padding: 22px 12px 22px 36px;
+    border-bottom: 1px solid var(--line);
+    transition: background .15s;
   }
-
-  .search-box .material-symbols-outlined {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--slate-600);
+  .subject-row::before {
+    content: ""; position: absolute; left: 12px; top: 22px; bottom: 22px; width: 4px;
+    border-radius: 2px; background: var(--c);
   }
+  .subject-row:first-child { border-top: 1px solid var(--line); }
+  .subject-row:hover { background: linear-gradient(90deg, var(--deep), transparent 85%); }
+  .subject-name { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+  .subject-name::after { content: ""; position: absolute; inset: 0; }
+  .subject-desc { margin-top: 2px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .subject-count { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .subject-row .actions { position: relative; z-index: 1; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+  .subject-row:hover .actions, .subject-row:focus-within .actions { opacity: 1; }
+  @media (hover: none) { .subject-row .actions { opacity: 1; } }
 
-  .search-box input {
-    width: 100%;
-    height: 46px;
-    padding: 0 14px 0 44px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    font-family: inherit;
-    font-size: 14px;
-    background: var(--surface);
-  }
+  .add-row { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 20px; color: var(--muted); transition: color .15s; }
+  .add-row:hover { color: var(--lamp); }
 
-  .search-box input:focus {
-    outline: none;
-    border-color: var(--primary);
-  }
-
-  .section-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .section-title h2 {
-    font-size: 20px;
-  }
-
-  .count-pill {
-    padding: 2px 12px;
-    border-radius: 999px;
-    background: var(--primary-focus);
-    color: var(--primary-dark);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .subjects-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 20px;
-  }
-
-  .subject-card {
-    display: flex;
-    flex-direction: column;
-    padding: 22px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 4px solid var(--primary);   
-    border-radius: 16px;
-  }
-
-  .subject-card h3 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 17px;
-  }
-
-  .subject-card h3 a {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .subject-card h3 a:hover {
-    color: var(--primary-dark);
-  }
-
-  .subject-desc {
-    flex: 1;
-    margin-bottom: 16px;
-    color: var(--slate-600);
-  }
-
-  .card-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    color: var(--slate-600);
-  }
-
-  .task-pill {
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--progress-bg);
-    color: var(--progress-fg);
-    font-weight: 600;
-  }
-
-  .card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
-  }
-
-  .card-actions {
-    display: flex;
-    gap: 4px;
-  }
-
-  .icon-btn {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    color: var(--slate-600);
-  }
-
-  .icon-btn:hover {
-    background: var(--bg);
-    color: var(--slate-900);
-  }
-
-  .icon-btn.delete:hover {
-    background: var(--overdue-bg);
-    color: var(--danger);
-  }
-
-  .view-link {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--primary-dark);
-    font-weight: 600;
-  }
-
-  .view-link:hover {
-    text-decoration: underline;
-  }
-
-  .add-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 220px;
-    padding: 22px;
-    text-align: center;
-    border: 2px dashed var(--border);
-    border-radius: 16px;
-    background: var(--primary-light);
-    color: var(--slate-600);
-  }
-
-  .add-card:hover {
-    border-color: var(--primary);
-  }
-
-  .add-icon {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    margin-bottom: 6px;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--primary);
-  }
-
-  .add-card b {
-    font-size: 17px;
-    color: var(--slate-900);
-  }
-
-  #noResults {
-    display: none;
+  @media (max-width: 640px) {
+    .subject-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+    .subject-count { grid-column: 1; }
+    .subject-row .actions { grid-column: 2; grid-row: 1 / span 2; opacity: 1; }
   }
 </style>
 
-<div class="page-header">
+<div class="head">
   <div>
     <h1>Subjects</h1>
-    <p>Organize your courses and academic modules in one place.</p>
+    <p>Your courses. Each one has its own colour and task list.</p>
   </div>
-
-  <div class="header-actions">
-    <a class="btn btn-primary" href="{% url 'planner:subject_create' %}">
-      <span class="material-symbols-outlined">add</span>Add Subject
-    </a>
-  </div>
+  <a class="btn btn-primary" href="{% url 'planner:subject_create' %}">
+    <svg class="icon"><use href="#i-plus"/></svg>Add subject
+  </a>
 </div>
 
-<div class="search-box">
-  <span class="material-symbols-outlined">search</span>
-  <input type="search" id="searchInput" placeholder="Search subjects..." aria-label="Search subjects">
+{% if subjects %}
+
+<div class="search">
+  <svg class="icon"><use href="#i-search"/></svg>
+  <input type="search" id="searchInput" placeholder="Search subjects" aria-label="Search subjects">
 </div>
 
-<div class="section-title">
-  <h2>Your subjects</h2>
-  <span class="count-pill">{{ subjects.count }} course{{ subjects.count|pluralize }}</span>
-</div>
-
-<div class="subjects-grid" id="subjectsGrid">
-
+<ul class="subject-rows" id="subjectsGrid">
   {% for subject in subjects %}
-  <article class="subject-card" data-name="{{ subject.name|lower }}"
-           style="border-top-color: {{ subject.color }}">
-
-    <h3>
-      <span class="dot" style="background: {{ subject.color }}"></span>
-      <a href="{% url 'planner:subject_detail' subject.pk %}">{{ subject.name }}</a>
-    </h3>
-
-    <p class="subject-desc">
-      {{ subject.description|default:"No description yet."|truncatewords:18 }}
-    </p>
-
-    <div class="card-meta">
-      <span class="task-pill">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</span>
-      <span>Created {{ subject.created_at|date:"M d, Y" }}</span>
+  <li class="subject-row" data-name="{{ subject.name|lower }}" style="--c: {{ subject.color }}">
+    <div>
+      <a class="subject-name" href="{% url 'planner:subject_detail' subject.pk %}">{{ subject.name }}</a>
+      {% if subject.description %}<p class="subject-desc">{{ subject.description }}</p>{% endif %}
     </div>
 
-    <div class="card-footer">
-      <div class="card-actions">
-        <a class="icon-btn" href="{% url 'planner:subject_update' subject.pk %}" aria-label="Edit {{ subject.name }}">
-          <span class="material-symbols-outlined">edit</span>
-        </a>
-        <a class="icon-btn delete" href="{% url 'planner:subject_delete' subject.pk %}" aria-label="Delete {{ subject.name }}">
-          <span class="material-symbols-outlined">delete</span>
-        </a>
-      </div>
+    <span class="subject-count">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</span>
 
-      <a class="view-link" href="{% url 'planner:subject_detail' subject.pk %}">
-        View tasks
-        <span class="material-symbols-outlined">arrow_forward</span>
+    <div class="actions">
+      <a class="icon-btn" href="{% url 'planner:subject_update' subject.pk %}" aria-label="Edit {{ subject.name }}">
+        <svg class="icon"><use href="#i-edit"/></svg>
+      </a>
+      <a class="icon-btn delete" href="{% url 'planner:subject_delete' subject.pk %}" aria-label="Delete {{ subject.name }}">
+        <svg class="icon"><use href="#i-trash"/></svg>
       </a>
     </div>
-
-  </article>
+  </li>
   {% endfor %}
+</ul>
 
-  <a class="add-card" href="{% url 'planner:subject_create' %}">
-    <span class="add-icon"><span class="material-symbols-outlined">add</span></span>
-    <b>Add new subject</b>
-    <span>Create a subject, then add tasks to it.</span>
+<p class="empty-note" id="noResults" hidden>No subjects match your search.</p>
+
+<a class="add-row" href="{% url 'planner:subject_create' %}"><svg class="icon"><use href="#i-plus"/></svg>New subject</a>
+
+{% else %}
+
+<div class="empty">
+  <h2>No subjects yet.</h2>
+  <p>A subject is a course or module. Add one, then add the tasks that belong to it.</p>
+  <a class="btn btn-primary" href="{% url 'planner:subject_create' %}">
+    <svg class="icon"><use href="#i-plus"/></svg>Add subject
   </a>
-
 </div>
 
-<p class="empty" id="noResults">No subjects match your search.</p>
+{% endif %}
 
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var searchInput = document.getElementById('searchInput');
-  var cards = document.querySelectorAll('.subject-card');
-  var noResults = document.getElementById('noResults');
+  (function () {
+    var input = document.getElementById('searchInput');
+    if (!input) return;
+    var cards = document.querySelectorAll('.subject-row');
+    var none = document.getElementById('noResults');
 
-  searchInput.addEventListener('input', function () {
-    var text = searchInput.value.toLowerCase().trim();
-    var visible = 0;
-
-    cards.forEach(function (card) {
-      var match = card.dataset.name.includes(text);
-      card.style.display = match ? '' : 'none';
-      if (match) visible++;
+    input.addEventListener('input', function () {
+      var text = input.value.toLowerCase().trim();
+      var visible = 0;
+      cards.forEach(function (card) {
+        var match = card.dataset.name.indexOf(text) !== -1;
+        card.hidden = !match;
+        if (match) visible++;
+      });
+      none.hidden = visible !== 0;
     });
-
-    noResults.style.display = (cards.length > 0 && visible === 0) ? 'block' : 'none';
-  });
+  })();
 </script>
-
 {% endblock %}

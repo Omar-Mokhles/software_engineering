@@ -1,341 +1,70 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ title }}{% endblock %}
-{% block breadcrumb %}Subjects{% endblock %}
 
 {% block content %}
 
 <style>
-  .form-layout {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
+  .form-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 64px; align-items: start; }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-  }
-
-  .form-card {
-    padding: 32px;
-  }
-
-  .form-card-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-
-  .form-card-header h2 {
-    font-size: 22px;
-    margin-bottom: 4px;
-  }
-
-  .form-card-header p {
-    color: var(--slate-600);
-  }
-
-  .form-card-header .material-symbols-outlined {
-    font-size: 28px;
-    color: var(--primary);
-  }
-
-  .field {
-    margin-bottom: 24px;
-  }
-
-  .label-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-  }
-
-  .label-row label {
-    font-weight: 500;
-  }
-
-  .label-row .required {
-    color: var(--overdue-fg);
-  }
-
-  .label-row .optional {
-    color: var(--slate-600);
-    font-weight: 400;
-    font-size: 13px;
-  }
-
-  .label-note {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--slate-600);
-  }
-
-  .field input[type="text"],
-  .field textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 14px;
-    background: var(--bg);
-  }
-
-  .field input[type="text"] {
-    height: 48px;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .field textarea {
-    min-height: 120px;
-    resize: vertical;
-  }
-
-  .field input:focus,
-  .field textarea:focus {
-    outline: none;
-    border-color: var(--primary);
-    background: white;
-  }
-
-  .field.has-error input,
-  .field.has-error textarea {
-    border-color: var(--danger);
-    background: var(--overdue-bg);
-  }
-
-  .field-help {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--slate-600);
-  }
-
-  .field-error {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--overdue-fg);
-  }
-
-  .color-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--primary-dark);
-  }
-
-  .swatches {
-    display: grid;
-    grid-template-columns: repeat(9, 1fr);
-    gap: 10px;
-  }
-
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .swatch {
-    display: grid;
-    place-items: center;
-    height: 48px;
-    border: 0;
-    border-radius: 12px;
-    color: white;
+    position: relative; display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid transparent; padding: 0; color: #0A1517;
+    box-shadow: 0 0 0 0 var(--night);
+    transition: box-shadow .15s, transform .15s;
   }
-
-  .swatch:hover {
-    opacity: .85;
-  }
-
-  .swatch .material-symbols-outlined {
-    display: none;
-  }
-
-  .swatch.selected {
-    box-shadow: 0 0 0 3px white, 0 0 0 5px var(--slate-900);
-  }
-
-  .swatch.selected .material-symbols-outlined {
-    display: block;
-  }
+  .swatch .icon { opacity: 0; width: 18px; height: 18px; stroke-width: 2.4; }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch.selected { box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--text); }
+  .swatch.selected .icon { opacity: 1; }
 
   .swatch-custom {
-    position: relative;
-    height: 48px;
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    color: var(--slate-600);
-    cursor: pointer;
-    overflow: hidden;
+    position: relative; display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px dashed var(--line-strong); color: var(--muted); cursor: pointer;
+    font-size: .8125rem; font-weight: 600;
   }
+  .swatch-custom:hover { color: var(--text); border-color: var(--muted); }
+  .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .swatch-custom:focus-within { outline: 2px solid var(--lamp); outline-offset: 3px; }
 
-  .swatch-custom input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
+  .color-name { color: var(--muted); font-size: .875rem; }
+
+  /* Preview mirrors a real row on the Subjects page */
+  .preview { position: sticky; top: 32px; }
+  .preview h2 { font-size: .9375rem; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
+  .preview-row {
+    position: relative; padding: 18px 0 18px 24px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
   }
-
-  .form-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 32px;
+  .preview-row::before {
+    content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px;
+    border-radius: 2px; background: var(--c, #3357FF);
   }
+  .preview-name { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+  .preview-desc { margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
 
-  .btn-delete {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: var(--overdue-fg);
-    font-weight: 600;
-  }
-
-  .btn-delete:hover {
-    background: var(--overdue-bg);
-  }
-
-  .actions-right {
-    display: flex;
-    gap: 12px;
-    margin-left: auto;
-  }
-
-  .preview-card {
-    padding: 22px;
-  }
-
-  .preview-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--slate-600);
-  }
-
-  .live {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    text-transform: none;
-    letter-spacing: 0;
-    color: var(--done-fg);
-  }
-
-  .live::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--done-fg);
-  }
-
-  .preview-subject {
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-top: 4px solid #3357FF;
-    border-radius: 14px;
-  }
-
-  .preview-subject h3 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 17px;
-  }
-
-  .preview-subject h3 span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .preview-desc {
-    margin-bottom: 14px;
-    color: var(--slate-600);
-    word-break: break-word;
-  }
-
-  .preview-meta {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--progress-bg);
-    color: var(--progress-fg);
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .tip-box {
-    display: flex;
-    gap: 12px;
-    margin-top: 16px;
-    padding: 16px;
-    border-radius: 12px;
-    background: var(--progress-bg);
-    font-size: 13px;
-  }
-
-  .tip-box .material-symbols-outlined {
-    color: var(--primary);
-  }
-
-  .tip-box b {
-    display: block;
-    margin-bottom: 2px;
-  }
-
-  @media (max-width: 960px) {
-    .form-layout { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 560px) {
-    .form-card { padding: 20px; }
-    .swatches { grid-template-columns: repeat(3, 1fr); }
-    .form-actions { flex-direction: column-reverse; align-items: stretch; }
-    .actions-right { flex-direction: column-reverse; margin-left: 0; }
-    .actions-right .btn, .btn-delete { justify-content: center; }
+  @media (max-width: 820px) {
+    .form-layout { grid-template-columns: 1fr; gap: 16px; }
+    .preview { position: static; order: -1; }
   }
 </style>
 
-<div class="page-header">
+<a class="back" href="{% url 'planner:subject_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Subjects</a>
+
+<div class="head">
   <div>
     <h1>{{ title }}</h1>
-    <p>Set the name, description and color of your subject.</p>
-  </div>
-
-  <div class="header-actions">
-    <a class="btn" href="{% url 'planner:subject_list' %}">
-      <span class="material-symbols-outlined">arrow_back</span>Back to Subjects
-    </a>
+    <p>Name it, describe it and give it a colour you can spot at a glance.</p>
   </div>
 </div>
 
 <div class="form-layout">
 
-  <form method="post" class="card form-card">
+  <form method="post">
     {% csrf_token %}
-
-    <div class="form-card-header">
-      <div>
-        <h2>Subject Details</h2>
-        <p>Configure the subject name, description and its color marker.</p>
-      </div>
-      <span class="material-symbols-outlined">school</span>
-    </div>
 
     {% for error in form.non_field_errors %}
       <p class="field-error">{{ error }}</p>
@@ -343,155 +72,130 @@
 
     <div class="field {% if form.name.errors %}has-error{% endif %}">
       <div class="label-row">
-        <label for="name">Subject Name <span class="required">*</span></label>
-        <span class="label-note"><span id="nameCount">0</span> / 100</span>
+        <label for="name">Name</label>
+        <span class="note"><span id="nameCount">0</span> / 100</span>
       </div>
       <input type="text" id="name" name="name" maxlength="100"
              value="{{ form.name.value|default:'' }}"
-             placeholder="e.g. CS301: Relational Databases" required>
-      <p class="field-help">Include the course code to find it faster.</p>
-      {% for error in form.name.errors %}
-        <p class="field-error">{{ error }}</p>
-      {% endfor %}
+             placeholder="e.g. CS301 Relational databases" required>
+      <p class="field-help">Add the course code so it's easy to find.</p>
+      {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
 
     <div class="field {% if form.description.errors %}has-error{% endif %}">
       <div class="label-row">
-        <label for="description">Description <span class="optional">(optional)</span></label>
+        <label for="description">Description</label>
+        <span class="opt">optional</span>
       </div>
       <textarea id="description" name="description"
                 placeholder="What is this subject about?">{{ form.description.value|default:'' }}</textarea>
-      {% for error in form.description.errors %}
-        <p class="field-error">{{ error }}</p>
-      {% endfor %}
+      {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
 
     <div class="field">
       <div class="label-row">
-        <label>Subject Color &amp; Identity</label>
-        <span class="color-name" id="colorName">Ocean Blue</span>
+        <span class="label" id="colorLabel">Colour</span>
+        <span class="color-name" id="colorName">Cobalt</span>
       </div>
 
       {# This hidden input is what gets sent to Django #}
       <input type="hidden" id="colorValue" name="color"
              value="{{ form.color.value|default:'#3357FF' }}">
 
-      <div class="swatches">
-        <button type="button" class="swatch" data-color="#3357FF" data-name="Ocean Blue" style="background:#3357FF" aria-label="Ocean Blue"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#8B5CF6" data-name="Violet"     style="background:#8B5CF6" aria-label="Violet"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#10B981" data-name="Emerald"    style="background:#10B981" aria-label="Emerald"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#F59E0B" data-name="Amber"      style="background:#F59E0B" aria-label="Amber"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#EC4899" data-name="Pink"       style="background:#EC4899" aria-label="Pink"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#06B6D4" data-name="Cyan"       style="background:#06B6D4" aria-label="Cyan"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#6366F1" data-name="Indigo"     style="background:#6366F1" aria-label="Indigo"><span class="material-symbols-outlined">check</span></button>
-        <button type="button" class="swatch" data-color="#F97316" data-name="Orange"     style="background:#F97316" aria-label="Orange"><span class="material-symbols-outlined">check</span></button>
+      <div class="swatches" role="group" aria-labelledby="colorLabel">
+        <button type="button" class="swatch" data-color="#3357FF" data-name="Cobalt"  style="background:#3357FF" aria-label="Cobalt"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#8B5CF6" data-name="Violet"  style="background:#8B5CF6" aria-label="Violet"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#10B981" data-name="Emerald" style="background:#10B981" aria-label="Emerald"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#F59E0B" data-name="Amber"   style="background:#F59E0B" aria-label="Amber"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#EC4899" data-name="Rose"    style="background:#EC4899" aria-label="Rose"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#06B6D4" data-name="Cyan"    style="background:#06B6D4" aria-label="Cyan"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#F97316" data-name="Orange"  style="background:#F97316" aria-label="Orange"><svg class="icon"><use href="#i-check"/></svg></button>
+        <button type="button" class="swatch" data-color="#A3E635" data-name="Lime"    style="background:#A3E635" aria-label="Lime"><svg class="icon"><use href="#i-check"/></svg></button>
 
-        <label class="swatch-custom" title="Pick a custom color">
-          <span class="material-symbols-outlined">palette</span>
+        <label class="swatch-custom" title="Pick a custom colour">
+          <span aria-hidden="true">+</span>
+          <span class="sr-only">Pick a custom colour</span>
           <input type="color" id="colorPicker" value="#3357FF">
         </label>
       </div>
 
-      {% for error in form.color.errors %}
-        <p class="field-error">{{ error }}</p>
-      {% endfor %}
+      {% for error in form.color.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
 
     <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg class="icon"><use href="#i-check"/></svg>Save subject
+      </button>
+      <a class="btn" href="{% url 'planner:subject_list' %}">Cancel</a>
+
       {# The delete link shows only when editing an existing subject #}
       {% if form.instance.pk %}
-      <a class="btn-delete" href="{% url 'planner:subject_delete' form.instance.pk %}">
-        <span class="material-symbols-outlined">delete</span>Delete Subject
+      <a class="btn-text danger push" href="{% url 'planner:subject_delete' form.instance.pk %}">
+        <svg class="icon"><use href="#i-trash"/></svg>Delete subject
       </a>
       {% endif %}
-
-      <div class="actions-right">
-        <a class="btn" href="{% url 'planner:subject_list' %}">Cancel</a>
-        <button type="submit" class="btn btn-primary">
-          <span class="material-symbols-outlined">check</span>Save Subject
-        </button>
-      </div>
     </div>
   </form>
 
-  <aside>
-    <div class="card preview-card">
-      <div class="preview-head">
-        <span>Live preview</span>
-        <span class="live">Real-time reflection</span>
-      </div>
-
-      <div class="preview-subject" id="pvCard">
-        <h3>
-          <span class="dot" id="pvDot"></span>
-          <span id="pvName">Subject name</span>
-        </h3>
-        <p class="preview-desc" id="pvDesc">No description yet.</p>
-        <span class="preview-meta">0 tasks</span>
-      </div>
-
-      <div class="tip-box">
-        <span class="material-symbols-outlined">palette</span>
-        <div>
-          <b>Color Consistency Tip</b>
-          Use contrasting colors for subjects you study on the same day. It makes your task lists easier to scan.
-        </div>
-      </div>
+  <aside class="preview" aria-label="Preview">
+    <h2>Preview</h2>
+    <div class="preview-row" id="pvCard">
+      <p class="preview-name" id="pvName">Subject name</p>
+      <p class="preview-desc" id="pvDesc">No description yet.</p>
     </div>
   </aside>
 
 </div>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var nameInput   = document.getElementById('name');
-  var descInput   = document.getElementById('description');
-  var colorValue  = document.getElementById('colorValue');
-  var colorPicker = document.getElementById('colorPicker');
-  var colorName   = document.getElementById('colorName');
-  var swatches    = document.querySelectorAll('.swatch');
+  (function () {
+    var nameInput   = document.getElementById('name');
+    var descInput   = document.getElementById('description');
+    var colorValue  = document.getElementById('colorValue');
+    var colorPicker = document.getElementById('colorPicker');
+    var colorName   = document.getElementById('colorName');
+    var swatches    = document.querySelectorAll('.swatch');
 
-  var nameCount = document.getElementById('nameCount');
-  var pvCard    = document.getElementById('pvCard');
-  var pvDot     = document.getElementById('pvDot');
-  var pvName    = document.getElementById('pvName');
-  var pvDesc    = document.getElementById('pvDesc');
+    var nameCount = document.getElementById('nameCount');
+    var pvCard    = document.getElementById('pvCard');
+    var pvName    = document.getElementById('pvName');
+    var pvDesc    = document.getElementById('pvDesc');
 
-  function updateText() {
-    nameCount.textContent = nameInput.value.length;
-    pvName.textContent = nameInput.value.trim() || 'Subject name';
-    pvDesc.textContent = descInput.value.trim() || 'No description yet.';
-  }
+    function updateText() {
+      nameCount.textContent = nameInput.value.length;
+      pvName.textContent = nameInput.value.trim() || 'Subject name';
+      pvDesc.textContent = descInput.value.trim() || 'No description yet.';
+    }
 
-  function setColor(hex) {
-    colorValue.value = hex;
-    colorPicker.value = hex;
-    pvCard.style.borderTopColor = hex;
-    pvDot.style.background = hex;
+    function setColor(hex) {
+      colorValue.value = hex;
+      colorPicker.value = hex;
+      pvCard.style.setProperty('--c', hex);
 
-    var label = 'Custom';
+      var label = 'Custom';
+      swatches.forEach(function (swatch) {
+        var active = swatch.dataset.color.toLowerCase() === hex.toLowerCase();
+        swatch.classList.toggle('selected', active);
+        swatch.setAttribute('aria-pressed', String(active));
+        if (active) label = swatch.dataset.name;
+      });
+      colorName.textContent = label;
+    }
+
+    nameInput.addEventListener('input', updateText);
+    descInput.addEventListener('input', updateText);
+
     swatches.forEach(function (swatch) {
-      var active = swatch.dataset.color.toLowerCase() === hex.toLowerCase();
-      swatch.classList.toggle('selected', active);
-      if (active) label = swatch.dataset.name;
+      swatch.addEventListener('click', function () { setColor(swatch.dataset.color); });
     });
-    colorName.textContent = label;
-  }
 
-  nameInput.addEventListener('input', updateText);
-  descInput.addEventListener('input', updateText);
+    colorPicker.addEventListener('input', function () { setColor(colorPicker.value); });
 
-  swatches.forEach(function (swatch) {
-    swatch.addEventListener('click', function () {
-      setColor(swatch.dataset.color);
-    });
-  });
-
-  colorPicker.addEventListener('input', function () {
-    setColor(colorPicker.value);
-  });
-
-  updateText();
-  setColor(colorValue.value);
+    updateText();
+    setColor(colorValue.value);
+  })();
 </script>
-
 {% endblock %}
