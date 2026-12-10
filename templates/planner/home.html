@@ -1,291 +1,160 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard{% endblock %}
-{% block breadcrumb %}Dashboard{% endblock %}
+{% block title %}Today{% endblock %}
 
 {% block content %}
 
 <style>
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
+  /* The lamp: the one place the page lights up */
+  .today { position: relative; padding-top: 8px; }
+  .today::before {
+    content: ""; position: absolute; z-index: -1;
+    left: -30%; right: -30%; top: -220px; height: 640px;
+    background: radial-gradient(ellipse 45% 55% at 30% 40%, var(--lamp-glow), transparent 70%);
+    pointer-events: none;
+    animation: lamp-on 1.6s ease-out both;
   }
+  .today-date { color: var(--muted); margin-bottom: 56px; }
 
-  .stat-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
+  .up-next h2 { font-size: .9375rem; font-weight: 500; color: var(--muted); margin-bottom: 14px; }
+  .up-title {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(2.5rem, 7vw, 4.25rem); line-height: 1; letter-spacing: -.035em;
+    max-width: 16ch; overflow-wrap: anywhere;
   }
+  .up-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 22px 0 36px; color: var(--muted); font-size: 1.0625rem; }
+  .up-meta .subj { display: inline-flex; align-items: center; gap: 10px; color: var(--text); }
+  .up-meta .late { color: var(--coral); }
 
-  .stat-label {
-    color: var(--slate-600);
-    margin-bottom: 4px;
-  }
+  .block { margin-top: 88px; }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+  .block-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.375rem; letter-spacing: -.02em; }
+  .block-head a { color: var(--muted); transition: color .15s; }
+  .block-head a:hover { color: var(--text); }
 
-  .stat-number {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-
-  .stat-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--primary-light);
-    color: var(--primary);
-  }
-
-  .stat-icon.blue  { background: var(--progress-bg); color: var(--progress-fg); }
-  .stat-icon.green { background: var(--done-bg);     color: var(--done-fg); }
-  .stat-icon.gray  { background: var(--pending-bg);  color: var(--pending-fg); }
-
-  .dashboard-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 20px;
-    align-items: start;
-  }
-
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    overflow: hidden;
-  }
-
-  .panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .panel-header h2 {
-    font-size: 18px;
-  }
-
-  .panel-link {
-    color: var(--primary-dark);
-    font-weight: 600;
-  }
-
-  .panel-link:hover {
-    text-decoration: underline;
-  }
-
-  .task-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .task-row:last-child {
-    border-bottom: none;
-  }
-
-  .task-row:hover {
-    background: var(--bg);
-  }
-
-  .task-title {
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-
-  .task-subject {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .task-meta {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-shrink: 0;
-  }
-
-  .task-date {
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .subject-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .subject-row:hover {
-    background: var(--bg);
-  }
-
-  .subject-bar {
-    width: 4px;
-    height: 36px;
-    border-radius: 4px;
-    flex-shrink: 0;
-  }
-
-  .subject-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .subject-name {
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .subject-count {
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .panel-footer {
-    padding: 14px 20px;
-    text-align: center;
-  }
-
-  @media (max-width: 1000px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .dashboard-grid { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 560px) {
-    .stats { grid-template-columns: 1fr; }
-    .task-row { flex-direction: column; align-items: flex-start; }
-  }
+  .subject-links { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-top: 14px; }
+  .subject-links a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; transition: color .15s; }
+  .subject-links a:hover { color: var(--lamp); }
+  .subject-links .count { color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 
-<div class="page-header">
-  <div>
-    <h1>Dashboard</h1>
-    <p>Welcome back, {{ user.username }}. Here is your study overview.</p>
+<section class="today">
+
+  <p class="today-date">{% now "l, j F" %}</p>
+
+  {% if recent_tasks %}
+
+  {# Filled by the script below with the first open task #}
+  <div class="up-next" id="upNext" hidden>
+    <h2>Up next</h2>
+    <h1 class="up-title" id="unTitle"></h1>
+    <p class="up-meta">
+      <span class="subj"><span class="dot" id="unDot"></span><span id="unSubject"></span></span>
+      <span id="unDue"></span>
+    </p>
+    <a class="btn btn-primary" id="unLink" href="#">Open task</a>
   </div>
 
-  <div class="header-actions">
-    <a class="btn" href="{% url 'planner:subject_create' %}">
-      <span class="material-symbols-outlined">add</span>Add Subject
-    </a>
+  <div class="up-next" id="allClear" hidden>
+    <h1 class="up-title">Nothing open.</h1>
+    <p class="up-meta">Every task is done or cancelled.</p>
     <a class="btn btn-primary" href="{% url 'planner:task_create' %}">
-      <span class="material-symbols-outlined">add</span>Add Task
+      <svg class="icon"><use href="#i-plus"/></svg>Add task
     </a>
   </div>
-</div>
 
-<div class="stats">
-  <div class="stat-card">
-    <div>
-      <p class="stat-label">Subjects</p>
-      <p class="stat-number">{{ subjects.count }}</p>
-    </div>
-    <span class="stat-icon"><span class="material-symbols-outlined">menu_book</span></span>
+  {% else %}
+
+  <div class="up-next">
+    <h1 class="up-title">{% if subjects %}No tasks yet.{% else %}Start with a subject.{% endif %}</h1>
+    <p class="up-meta">
+      {% if subjects %}Add a task and it will show up here, ordered by due date.{% else %}Subjects group your tasks. Add one, then add what's due.{% endif %}
+    </p>
+    {% if subjects %}
+    <a class="btn btn-primary" href="{% url 'planner:task_create' %}"><svg class="icon"><use href="#i-plus"/></svg>Add task</a>
+    {% else %}
+    <a class="btn btn-primary" href="{% url 'planner:subject_create' %}"><svg class="icon"><use href="#i-plus"/></svg>Add subject</a>
+    {% endif %}
   </div>
 
-  <div class="stat-card">
-    <div>
-      <p class="stat-label">All Tasks</p>
-      <p class="stat-number">{{ total_tasks }}</p>
+  {% endif %}
+
+  {% if recent_tasks %}
+  <section class="block" id="queueBlock">
+    <div class="block-head">
+      <h2>Coming up</h2>
+      <a href="{% url 'planner:task_list' %}">All tasks</a>
     </div>
-    <span class="stat-icon gray"><span class="material-symbols-outlined">assignment</span></span>
-  </div>
-
-  <div class="stat-card">
-    <div>
-      <p class="stat-label">In Progress</p>
-      <p class="stat-number">{{ active_tasks }}</p>
-    </div>
-    <span class="stat-icon blue"><span class="material-symbols-outlined">autorenew</span></span>
-  </div>
-
-  <div class="stat-card">
-    <div>
-      <p class="stat-label">Completed</p>
-      <p class="stat-number">{{ completed_tasks }}</p>
-    </div>
-    <span class="stat-icon green"><span class="material-symbols-outlined">check_circle</span></span>
-  </div>
-</div>
-
-<div class="dashboard-grid">
-
-  <section class="panel">
-    <div class="panel-header">
-      <h2>Next tasks by due date</h2>
-      <a class="panel-link" href="{% url 'planner:task_list' %}">View all tasks</a>
-    </div>
-
-    {% for task in recent_tasks %}
-    <a class="task-row" href="{% url 'planner:task_detail' task.pk %}">
-      <div>
-        <p class="task-title">{{ task.title }}</p>
-        <p class="task-subject">
-          <span class="dot" style="background: {{ task.subject.color }}"></span>
-          {{ task.subject.name }}
-        </p>
-      </div>
-
-      <div class="task-meta">
-        <span class="task-date">
-          {% if task.due_date %}{{ task.due_date|date:"M d, Y" }}{% else %}No due date{% endif %}
-        </span>
-        <span class="badge {{ task.status }}">{{ task.get_status_display }}</span>
-      </div>
-    </a>
-    {% empty %}
-    <div class="empty">
-      <span class="material-symbols-outlined">task_alt</span>
-      <p>No open tasks. Add your first task to get started.</p>
-    </div>
-    {% endfor %}
+    <ul class="rows" id="queue">
+      {% for task in recent_tasks %}
+        {% include 'planner/_task_row.html' with task=task show_subject=True %}
+      {% endfor %}
+    </ul>
   </section>
+  {% endif %}
 
-  <section class="panel">
-    <div class="panel-header">
-      <h2>My Subjects</h2>
-      <a class="panel-link" href="{% url 'planner:subject_create' %}">Add Subject</a>
+  {% if subjects %}
+  <section class="block">
+    <div class="block-head">
+      <h2>Subjects</h2>
+      <a href="{% url 'planner:subject_list' %}">Manage</a>
     </div>
-
-    {% for subject in subjects|slice:":5" %}
-    <a class="subject-row" href="{% url 'planner:subject_detail' subject.pk %}">
-      <span class="subject-bar" style="background: {{ subject.color }}"></span>
-      <div class="subject-info">
-        <p class="subject-name">{{ subject.name }}</p>
-        <p class="subject-count">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</p>
-      </div>
-    </a>
-    {% empty %}
-    <div class="empty">
-      <span class="material-symbols-outlined">menu_book</span>
-      <p>No subjects yet.</p>
-    </div>
-    {% endfor %}
-
-    <div class="panel-footer">
-      <a class="panel-link" href="{% url 'planner:subject_list' %}">Manage all subjects</a>
+    <div class="subject-links">
+      {% for subject in subjects|slice:":8" %}
+      <a href="{% url 'planner:subject_detail' subject.pk %}">
+        <span class="dot" style="background: {{ subject.color }}"></span>{{ subject.name }}
+        <span class="count">{{ subject.tasks.count }}</span>
+      </a>
+      {% endfor %}
+      <a class="btn-text" href="{% url 'planner:subject_create' %}"><svg class="icon"><use href="#i-plus"/></svg>New subject</a>
     </div>
   </section>
+  {% endif %}
 
-</div>
+</section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var hero = document.getElementById('upNext');
+    if (!hero) return;   // no tasks at all: the server already drew the empty state
+
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#queue [data-task]'));
+    var next = rows.filter(function (r) { return Taskat.isOpen(r.dataset.status); })[0];
+
+    if (!next) {
+      document.getElementById('allClear').hidden = false;
+      document.getElementById('queueBlock').hidden = true;
+      return;
+    }
+
+    var d = next.dataset;
+    document.getElementById('unTitle').textContent = d.title;
+    document.getElementById('unSubject').textContent = d.subject;
+    document.getElementById('unDot').style.background = d.color;
+    document.getElementById('unLink').href = d.url;
+
+    var due = document.getElementById('unDue');
+    var note = Taskat.note(d.due, d.status);
+    if (d.dueLabel) {
+      due.textContent = (note ? note.text + ', ' : 'Due ') + d.dueLabel;
+      if (note && note.late) due.className = 'late';
+    } else {
+      due.textContent = 'No due date';
+    }
+
+    next.hidden = true;           // it's already the headline
+    hero.hidden = false;
+
+    // "Coming up" lists open tasks only
+    var left = 0;
+    rows.forEach(function (r) {
+      if (r === next) return;
+      if (Taskat.isOpen(r.dataset.status)) left++; else r.hidden = true;
+    });
+    if (left === 0) document.getElementById('queueBlock').hidden = true;
+  })();
+</script>
 {% endblock %}

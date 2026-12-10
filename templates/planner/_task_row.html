@@ -1,0 +1,36 @@
+{# One task as a list row. Pass show_subject=True to show the subject name. #}
+<li class="row task-row {{ task.status }}" data-task
+    data-status="{{ task.status }}"
+    data-due="{{ task.due_date|date:'Y-m-d' }}"
+    data-title="{{ task.title }}"
+    data-subject="{{ task.subject.name }}"
+    data-color="{{ task.subject.color }}"
+    data-url="{% url 'planner:task_detail' task.pk %}"
+    data-due-label="{% if task.due_date %}{{ task.due_date|date:'D j M' }}{% endif %}">
+
+  <svg class="mark mark-{{ task.status }}" aria-hidden="true"><use href="#st-{{ task.status }}"/></svg>
+
+  <div>
+    <a class="row-title" href="{% url 'planner:task_detail' task.pk %}">{{ task.title }}</a>
+    <p class="row-sub">
+      {% if show_subject %}
+      <span class="subj"><span class="dot" style="background: {{ task.subject.color }}"></span>{{ task.subject.name }}</span>
+      {% endif %}
+      <span class="st-{{ task.status }}">{{ task.get_status_display }}</span>
+    </p>
+  </div>
+
+  <div class="due">
+    {% if task.due_date %}{{ task.due_date|date:"D j M" }}{% else %}No date{% endif %}
+    <span class="due-note"></span>
+  </div>
+
+  <div class="actions">
+    <a class="icon-btn" href="{% url 'planner:task_update' task.pk %}" aria-label="Edit {{ task.title }}">
+      <svg class="icon"><use href="#i-edit"/></svg>
+    </a>
+    <a class="icon-btn delete" href="{% url 'planner:task_delete' task.pk %}" aria-label="Delete {{ task.title }}">
+      <svg class="icon"><use href="#i-trash"/></svg>
+    </a>
+  </div>
+</li>
