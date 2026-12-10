@@ -180,8 +180,8 @@ Feature: Be sure that my subjects and tasks are visible only to me
 ## 5. MoSCoW summary and MVP scope
 
 - **Must:** US-01, US-02, US-03, US-04, US-05, US-08, US-09, US-10, US-15
-- **Should:** US-06, US-07, US-11, US-12, US-13, US-14, US-18
-- **Could:** US-16, US-17, US-19
+- **Should:** US-06, US-07, US-11, US-12, US-13, US-14, US-18, US-21, US-22
+- **Could:** US-16, US-17, US-19, US-20
 - **Won't (this release):**
   - Native mobile application
   - Two-way sync with Google Calendar or other calendars
