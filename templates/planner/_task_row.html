@@ -1,14 +1,27 @@
 {# One task as a list row. Pass show_subject=True to show the subject name. #}
-<li class="row task-row {{ task.status }}" data-task
+<li class="row task-row {{ task.status }}{% if task.pk == up_next.pk %} is-hero{% endif %}" data-task
     data-status="{{ task.status }}"
     data-due="{{ task.due_date|date:'Y-m-d' }}"
     data-title="{{ task.title }}"
     data-subject="{{ task.subject.name }}"
     data-color="{{ task.subject.color }}"
     data-url="{% url 'planner:task_detail' task.pk %}"
-    data-due-label="{% if task.due_date %}{{ task.due_date|date:'D j M' }}{% endif %}">
+    data-due-label="{% if task.due_date %}{{ task.due_date|date:'D j M' }}{% endif %}"
+    data-status-url="{% url 'planner:task_set_status' task.pk %}"
+    data-delete-url="{% url 'planner:task_delete' task.pk %}">
 
-  <svg class="mark mark-{{ task.status }}" aria-hidden="true"><use href="#st-{{ task.status }}"/></svg>
+  {# Click to complete (click again to reopen). The layers are animated from CSS. #}
+  <button type="button" class="mark-btn" data-toggle-status data-status="{{ task.status }}"
+          aria-pressed="{% if task.status == 'completed' %}true{% else %}false{% endif %}"
+          aria-label="{% if task.status == 'completed' %}Reopen task: {% else %}Mark as completed: {% endif %}{{ task.title }}">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle class="m-ring" cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path class="m-half" d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/>
+      <circle class="m-fill" cx="8" cy="8" r="7" fill="currentColor"/>
+      <path class="m-check" d="M4.9 8.2l2.2 2.2 4-4.3" pathLength="1"/>
+      <path class="m-slash" d="M4.6 11.4l6.8-6.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </button>
 
   <div>
     <a class="row-title" href="{% url 'planner:task_detail' task.pk %}">{{ task.title }}</a>
@@ -29,7 +42,7 @@
     <a class="icon-btn" href="{% url 'planner:task_update' task.pk %}" aria-label="Edit {{ task.title }}">
       <svg class="icon"><use href="#i-edit"/></svg>
     </a>
-    <a class="icon-btn delete" href="{% url 'planner:task_delete' task.pk %}" aria-label="Delete {{ task.title }}">
+    <a class="icon-btn delete" href="{% url 'planner:task_delete' task.pk %}" data-delete-row aria-label="Delete {{ task.title }}">
       <svg class="icon"><use href="#i-trash"/></svg>
     </a>
   </div>

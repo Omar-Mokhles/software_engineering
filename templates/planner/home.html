@@ -21,16 +21,43 @@
     font-family: var(--font-display); font-weight: 600;
     font-size: clamp(2.5rem, 7vw, 4.25rem); line-height: 1; letter-spacing: -.035em;
     max-width: 16ch; overflow-wrap: anywhere;
+    transition: opacity .5s, color .5s;
   }
+  .up-title.done { opacity: .35; text-decoration: line-through; text-decoration-thickness: 3px; }
   .up-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 22px 0 36px; color: var(--muted); font-size: 1.0625rem; }
   .up-meta .subj { display: inline-flex; align-items: center; gap: 10px; color: var(--text); }
   .up-meta .late { color: var(--coral); }
+  .up-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
+  /* Seven days at a glance; each day filters the lists below */
+  .week { display: flex; overflow-x: auto; margin: 72px -12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .week::-webkit-scrollbar { display: none; }
+  .day {
+    flex: 1 0 84px; display: grid; gap: 2px; justify-items: start;
+    padding: 14px 12px 14px; border: 0; background: none; text-align: left; color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .day:hover { background: var(--deep); color: var(--text); }
+  .day .dnum { font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; line-height: 1.1; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .day .dcount { font-size: .875rem; }
+  .day[data-has="1"] .dcount { color: var(--text); }
+  .day.is-late .dname, .day.is-late .dnum { color: var(--coral); }
+  .day[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--lamp); color: var(--text); }
+  .week-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; color: var(--muted); }
+
+  .groups { margin-top: 24px; }
+  .group { margin-top: 48px; }
   .block { margin-top: 88px; }
   .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
   .block-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.375rem; letter-spacing: -.02em; }
+  .block-head .gcount { color: var(--muted); font-variant-numeric: tabular-nums; }
   .block-head a { color: var(--muted); transition: color .15s; }
   .block-head a:hover { color: var(--text); }
+  .group[data-group="late"] h2 { color: var(--coral); }
+
+  /* The headline task is also a row (so a day filter can list it), but hidden normally */
+  .today:not(.filtering) .is-hero { display: none; }
+  .today.filtering .up-next { display: none; }
 
   .subject-links { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-top: 14px; }
   .subject-links a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; transition: color .15s; }
@@ -38,24 +65,34 @@
   .subject-links .count { color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 
-<section class="today">
+<section class="today" id="today">
 
-  <p class="today-date">{% now "l, j F" %}</p>
+  <p class="today-date">{{ today|date:"l, j F" }}</p>
 
-  {% if recent_tasks %}
+  {% if up_next %}
 
-  {# Filled by the script below with the first open task #}
-  <div class="up-next" id="upNext" hidden>
+  <div class="up-next" id="upNext"
+       data-status-url="{% url 'planner:task_set_status' up_next.pk %}"
+       data-status="{{ up_next.status }}"
+       data-title="{{ up_next.title }}"
+       data-due="{{ up_next.due_date|date:'Y-m-d' }}">
     <h2>Up next</h2>
-    <h1 class="up-title" id="unTitle"></h1>
+    <h1 class="up-title" id="unTitle">{{ up_next.title }}</h1>
     <p class="up-meta">
-      <span class="subj"><span class="dot" id="unDot"></span><span id="unSubject"></span></span>
-      <span id="unDue"></span>
+      <span class="subj"><span class="dot" style="background: {{ up_next.subject.color }}"></span>{{ up_next.subject.name }}</span>
+      <span id="unDue" data-label="{{ up_next.due_date|date:'D j M' }}">{% if up_next.due_date %}Due {{ up_next.due_date|date:"D j M" }}{% else %}No due date{% endif %}</span>
     </p>
-    <a class="btn btn-primary" id="unLink" href="#">Open task</a>
+    <div class="up-actions">
+      <a class="btn btn-primary" href="{% url 'planner:task_detail' up_next.pk %}">Open task</a>
+      <button type="button" class="btn" id="unDone" data-toggle-status>
+        <svg class="icon"><use href="#i-check"/></svg>Mark done
+      </button>
+    </div>
   </div>
 
-  <div class="up-next" id="allClear" hidden>
+  {% elif has_tasks %}
+
+  <div class="up-next">
     <h1 class="up-title">Nothing open.</h1>
     <p class="up-meta">Every task is done or cancelled.</p>
     <a class="btn btn-primary" href="{% url 'planner:task_create' %}">
@@ -79,18 +116,48 @@
 
   {% endif %}
 
-  {% if recent_tasks %}
-  <section class="block" id="queueBlock">
-    <div class="block-head">
-      <h2>Coming up</h2>
-      <a href="{% url 'planner:task_list' %}">All tasks</a>
-    </div>
-    <ul class="rows" id="queue">
-      {% for task in recent_tasks %}
-        {% include 'planner/_task_row.html' with task=task show_subject=True %}
-      {% endfor %}
-    </ul>
-  </section>
+  {% if groups %}
+
+  <nav class="week" id="week" aria-label="Filter tasks by day">
+    {% if late_count %}
+    <button type="button" class="day is-late" data-day="late" aria-pressed="false">
+      <span class="dname">Late</span>
+      <span class="dnum">{{ late_count }}</span>
+      <span class="dcount">overdue</span>
+    </button>
+    {% endif %}
+    {% for d in week %}
+    <button type="button" class="day" data-day="{{ d.date|date:'Y-m-d' }}" aria-pressed="false">
+      <span class="dname">{% if forloop.first %}Today{% else %}{{ d.date|date:"D" }}{% endif %}</span>
+      <span class="dnum">{{ d.date|date:"j" }}</span>
+      <span class="dcount">{% if d.count %}{{ d.count }} due{% else %}Free{% endif %}</span>
+    </button>
+    {% endfor %}
+  </nav>
+
+  <div class="week-note" id="weekNote" hidden>
+    <span id="weekNoteText"></span>
+    <button type="button" class="btn-text" id="clearFilter">Show everything</button>
+  </div>
+
+  <div class="groups" id="groups">
+    {% for group in groups %}
+    <section class="group" data-group="{{ group.key }}">
+      <div class="block-head">
+        <h2>{{ group.label }}</h2>
+        <span class="gcount"></span>
+      </div>
+      <ul class="rows">
+        {% for task in group.tasks %}
+          {% include 'planner/_task_row.html' with task=task show_subject=True %}
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+
+    <p class="empty-note" id="dayEmpty" hidden>Nothing due on this day.</p>
+  </div>
+
   {% endif %}
 
   {% if subjects %}
@@ -103,7 +170,7 @@
       {% for subject in subjects|slice:":8" %}
       <a href="{% url 'planner:subject_detail' subject.pk %}">
         <span class="dot" style="background: {{ subject.color }}"></span>{{ subject.name }}
-        <span class="count">{{ subject.tasks.count }}</span>
+        <span class="count">{{ subject.task_total }}</span>
       </a>
       {% endfor %}
       <a class="btn-text" href="{% url 'planner:subject_create' %}"><svg class="icon"><use href="#i-plus"/></svg>New subject</a>
@@ -118,43 +185,114 @@
 {% block scripts %}
 <script>
   (function () {
+    var root = document.getElementById('today');
     var hero = document.getElementById('upNext');
-    if (!hero) return;   // no tasks at all: the server already drew the empty state
 
-    var rows = Array.prototype.slice.call(document.querySelectorAll('#queue [data-task]'));
-    var next = rows.filter(function (r) { return Taskat.isOpen(r.dataset.status); })[0];
-
-    if (!next) {
-      document.getElementById('allClear').hidden = false;
-      document.getElementById('queueBlock').hidden = true;
-      return;
+    /* ----- headline: relative due text ----- */
+    if (hero) {
+      var due = document.getElementById('unDue');
+      var note = Taskat.note(hero.dataset.due, hero.dataset.status);
+      if (hero.dataset.due) {
+        due.textContent = (note ? note.text + ', ' : 'Due ') + due.dataset.label;
+        if (note && note.late) due.className = 'late';
+      }
     }
 
-    var d = next.dataset;
-    document.getElementById('unTitle').textContent = d.title;
-    document.getElementById('unSubject').textContent = d.subject;
-    document.getElementById('unDot').style.background = d.color;
-    document.getElementById('unLink').href = d.url;
+    /* ----- week strip + groups ----- */
+    var week = document.getElementById('week');
+    var filter = null;                       // null, 'late' or 'YYYY-MM-DD'
+    var reloadTimer = null;
 
-    var due = document.getElementById('unDue');
-    var note = Taskat.note(d.due, d.status);
-    if (d.dueLabel) {
-      due.textContent = (note ? note.text + ', ' : 'Due ') + d.dueLabel;
-      if (note && note.late) due.className = 'late';
-    } else {
-      due.textContent = 'No due date';
+    function rows() { return Array.prototype.slice.call(document.querySelectorAll('.task-row')); }
+    function isLive(r) {
+      return Taskat.isOpen(r.dataset.status) && !r.classList.contains('is-deleting') && !r.classList.contains('leaving');
+    }
+    function matches(r) {
+      if (!filter) return true;
+      if (filter === 'late') return Taskat.daysUntil(r.dataset.due) < 0 && !!r.dataset.due;
+      return r.dataset.due === filter;
     }
 
-    next.hidden = true;           // it's already the headline
-    hero.hidden = false;
+    function render() {
+      if (!week) return;
+      var all = rows().filter(isLive);
+      var filtering = !!filter;
+      root.classList.toggle('filtering', filtering);
 
-    // "Coming up" lists open tasks only
-    var left = 0;
-    rows.forEach(function (r) {
-      if (r === next) return;
-      if (Taskat.isOpen(r.dataset.status)) left++; else r.hidden = true;
+      // counts on the strip
+      var lateCount = all.filter(function (r) { return r.dataset.due && Taskat.daysUntil(r.dataset.due) < 0; }).length;
+      week.querySelectorAll('.day').forEach(function (btn) {
+        var key = btn.dataset.day;
+        var n = key === 'late' ? lateCount : all.filter(function (r) { return r.dataset.due === key; }).length;
+        if (key === 'late') {
+          btn.hidden = n === 0;
+          btn.querySelector('.dnum').textContent = n;
+        } else {
+          btn.querySelector('.dcount').textContent = n ? n + ' due' : 'Free';
+          btn.dataset.has = n ? '1' : '';
+        }
+        btn.setAttribute('aria-pressed', String(filter === key));
+      });
+      if (filter === 'late' && lateCount === 0) { filter = null; filtering = false; root.classList.remove('filtering'); }
+
+      // which rows show
+      var visibleTotal = 0;
+      rows().forEach(function (r) { r.hidden = !(isLive(r) && matches(r)); });
+
+      document.querySelectorAll('.group').forEach(function (g) {
+        var shown = Array.prototype.filter.call(g.querySelectorAll('.task-row'), function (r) {
+          return !r.hidden && !r.classList.contains('is-deleting') && (filtering || !r.classList.contains('is-hero'));
+        }).length;
+        g.hidden = shown === 0;
+        g.querySelector('.gcount').textContent = shown;
+        visibleTotal += shown;
+      });
+
+      var note = document.getElementById('weekNote');
+      note.hidden = !filtering;
+      if (filtering) {
+        var btn = week.querySelector('[data-day="' + filter + '"]');
+        document.getElementById('weekNoteText').textContent =
+          filter === 'late' ? 'Showing late tasks' : 'Showing ' + btn.querySelector('.dname').textContent + ' ' + btn.querySelector('.dnum').textContent;
+      }
+      document.getElementById('dayEmpty').hidden = !(filtering && visibleTotal === 0);
+    }
+
+    if (week) {
+      week.addEventListener('click', function (e) {
+        var btn = e.target.closest('.day');
+        if (!btn) return;
+        filter = filter === btn.dataset.day ? null : btn.dataset.day;
+        render();
+      });
+      document.getElementById('clearFilter').addEventListener('click', function () { filter = null; render(); });
+    }
+
+    /* ----- reacting to changes ----- */
+    document.addEventListener('taskat:change', function (e) {
+      var el = e.detail.el;
+
+      // The headline task was marked done: let the title fade, then show the next one
+      if (el === hero) {
+        var title = document.getElementById('unTitle');
+        var done = hero.dataset.status === 'completed';
+        title.classList.toggle('done', done);
+        document.getElementById('unDone').lastChild.textContent = done ? 'Done' : 'Mark done';
+        clearTimeout(reloadTimer);
+        if (done) reloadTimer = setTimeout(function () { window.location.reload(); }, 1100);
+        return;
+      }
+
+      // A row was completed: fade it out, then take it off the page
+      if (el && el.classList && el.classList.contains('task-row') && el.dataset.status === 'completed') {
+        el.classList.add('leaving');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); render(); }, 450);
+        return;
+      }
+      render();
     });
-    if (left === 0) document.getElementById('queueBlock').hidden = true;
+
+    render();
   })();
 </script>
 {% endblock %}

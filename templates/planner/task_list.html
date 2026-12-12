@@ -45,7 +45,7 @@
 
 <p class="empty-note" id="noFilterResults" hidden>No tasks with this status.</p>
 
-<p class="foot-count">Showing <span id="shownCount">0</span> of {{ tasks.count }} task{{ tasks.count|pluralize }}</p>
+<p class="foot-count">Showing <span id="shownCount">0</span> of <span id="totalCount">0</span> tasks</p>
 
 {% else %}
 
@@ -64,48 +64,51 @@
 {% block scripts %}
 <script>
   (function () {
-    var rows = document.querySelectorAll('.task-row');
-    if (!rows.length) return;
+    if (!document.querySelector('.task-row')) return;
 
     var tabs = document.querySelectorAll('.filter-btn');
-    var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
-    var late = 0;
-
-    rows.forEach(function (row) {
-      var s = row.dataset.status;
-      if (counts[s] !== undefined) counts[s]++;
-      if (row.classList.contains('is-late')) late++;
-    });
-
-    document.querySelectorAll('[data-count]').forEach(function (el) {
-      el.textContent = counts[el.dataset.count];
-    });
-    document.getElementById('overdueCount').textContent = late;
-    document.getElementById('progressCount').textContent = counts.in_progress;
-    document.getElementById('doneCount').textContent = counts.completed;
-
-    var shown = document.getElementById('shownCount');
     var none = document.getElementById('noFilterResults');
-    shown.textContent = rows.length;
+    var active = 'all';
+
+    function live() {
+      return Array.prototype.filter.call(document.querySelectorAll('.task-row'),
+        function (r) { return !r.classList.contains('is-deleting'); });
+    }
+
+    // Recount everything and apply the active filter (runs on load and after any change)
+    function update() {
+      var rows = live();
+      var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
+      var late = 0, visible = 0;
+
+      rows.forEach(function (row) {
+        var s = row.dataset.status;
+        if (counts[s] !== undefined) counts[s]++;
+        if (row.classList.contains('is-late')) late++;
+        var show = active === 'all' || s === active;
+        row.hidden = !show;
+        if (show) visible++;
+      });
+
+      document.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.dataset.count]; });
+      document.getElementById('overdueCount').textContent = late;
+      document.getElementById('progressCount').textContent = counts.in_progress;
+      document.getElementById('doneCount').textContent = counts.completed;
+      document.getElementById('shownCount').textContent = visible;
+      document.getElementById('totalCount').textContent = rows.length;
+      none.hidden = visible !== 0;
+    }
 
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
-        var filter = tab.dataset.filter;
-        var visible = 0;
-
-        tabs.forEach(function (t) { t.classList.remove('active'); });
-        tab.classList.add('active');
-
-        rows.forEach(function (row) {
-          var show = filter === 'all' || row.dataset.status === filter;
-          row.hidden = !show;
-          if (show) visible++;
-        });
-
-        shown.textContent = visible;
-        none.hidden = visible !== 0;
+        active = tab.dataset.filter;
+        tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+        update();
       });
     });
+
+    document.addEventListener('taskat:change', update);
+    update();
   })();
 </script>
 {% endblock %}

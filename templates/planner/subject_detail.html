@@ -49,7 +49,7 @@
 
   <div class="progress-line">
     <p class="stats">
-      <span><b>{{ tasks.count }}</b> task{{ tasks.count|pluralize }}</span>
+      <span><b id="totalTasks">{{ tasks.count }}</b> tasks</span>
       <span><b id="doneCount">0</b> done</span>
       <span><b id="percentText">0%</b> complete</span>
     </p>
@@ -108,42 +108,48 @@
 {% block scripts %}
 <script>
   (function () {
-    var rows = document.querySelectorAll('.task-row');
     var tabs = document.querySelectorAll('.filter-btn');
     var none = document.getElementById('noFilterResults');
-    var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
+    var active = 'all';
 
-    rows.forEach(function (row) {
-      var s = row.dataset.status;
-      if (counts[s] !== undefined) counts[s]++;
-    });
+    function live() {
+      return Array.prototype.filter.call(document.querySelectorAll('.task-row'),
+        function (r) { return !r.classList.contains('is-deleting'); });
+    }
 
-    document.querySelectorAll('[data-count]').forEach(function (el) {
-      el.textContent = counts[el.dataset.count];
-    });
+    function update() {
+      var rows = live();
+      var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
+      var visible = 0;
 
-    var percent = rows.length ? Math.round(counts.completed / rows.length * 100) : 0;
-    document.getElementById('doneCount').textContent = counts.completed;
-    document.getElementById('percentText').textContent = percent + '%';
-    document.getElementById('progressBar').style.width = percent + '%';
+      rows.forEach(function (row) {
+        var s = row.dataset.status;
+        if (counts[s] !== undefined) counts[s]++;
+        var show = active === 'all' || s === active;
+        row.hidden = !show;
+        if (show) visible++;
+      });
+
+      document.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.dataset.count]; });
+
+      var percent = rows.length ? Math.round(counts.completed / rows.length * 100) : 0;
+      document.getElementById('totalTasks').textContent = rows.length;
+      document.getElementById('doneCount').textContent = counts.completed;
+      document.getElementById('percentText').textContent = percent + '%';
+      document.getElementById('progressBar').style.width = percent + '%';
+      if (none) none.hidden = visible !== 0;
+    }
 
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
-        var filter = tab.dataset.filter;
-        var visible = 0;
-
-        tabs.forEach(function (t) { t.classList.remove('active'); });
-        tab.classList.add('active');
-
-        rows.forEach(function (row) {
-          var show = filter === 'all' || row.dataset.status === filter;
-          row.hidden = !show;
-          if (show) visible++;
-        });
-
-        none.hidden = visible !== 0;
+        active = tab.dataset.filter;
+        tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+        update();
       });
     });
+
+    document.addEventListener('taskat:change', update);
+    update();
   })();
 </script>
 {% endblock %}

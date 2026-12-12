@@ -12,6 +12,7 @@
     font-family: var(--font-display); font-weight: 600;
     font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.04; letter-spacing: -.035em;
     margin: 18px 0 20px; overflow-wrap: anywhere;
+    transition: color .4s, opacity .4s;
   }
   .detail-title.finished { color: var(--muted); }
   .detail-title.cancelled { text-decoration: line-through; text-decoration-thickness: 2px; }
@@ -24,6 +25,37 @@
 
   .description { margin-top: 40px; font-size: 1.0625rem; line-height: 1.75; max-width: 62ch; overflow-wrap: anywhere; }
   .description.blank { color: var(--muted); }
+
+  /* ---------- Focus timer ---------- */
+  .focus { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .focus-idle { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .lengths { display: flex; gap: 4px; }
+  .lengths button {
+    min-width: 52px; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px;
+    background: none; color: var(--muted); font-variant-numeric: tabular-nums;
+    transition: color .15s, border-color .15s;
+  }
+  .lengths button:hover { color: var(--text); }
+  .lengths button[aria-pressed="true"] { color: var(--text); border-color: var(--line-strong); }
+  .focus-hint { color: var(--muted); font-size: .9375rem; margin-top: 12px; }
+
+  .timer {
+    font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums;
+    font-size: clamp(4rem, 16vw, 6.5rem); line-height: 1; letter-spacing: -.04em;
+  }
+  .timer.paused { color: var(--muted); }
+  .focus-bar { height: 3px; margin: 20px 0 24px; border-radius: 2px; background: var(--line); overflow: hidden; max-width: 420px; }
+  .focus-bar div { width: 0; height: 100%; background: var(--lamp); transition: width .25s linear; }
+  .focus-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .focus-done h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; letter-spacing: -.02em; margin-bottom: 16px; }
+
+  /* While a session runs, everything except the task and the timer steps back */
+  body.focusing .top, body.focusing .back, body.focusing .facts, body.focusing .detail-actions,
+  body.focusing .subject-link, body.focusing .status-line {
+    opacity: .14; transition: opacity .6s;
+  }
+  body.focusing .description { opacity: .6; transition: opacity .6s; }
+  body.focusing .top:hover, body.focusing .top:focus-within { opacity: 1; }
 
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
   .facts dt { color: var(--muted); font-size: .9375rem; margin-bottom: 2px; }
@@ -39,17 +71,23 @@
 
 <a class="back" href="{% url 'planner:task_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Tasks</a>
 
-<article class="detail" id="taskCard" data-status="{{ task.status }}" data-due="{{ task.due_date|date:'Y-m-d' }}">
+<article class="detail" id="taskCard"
+         data-status="{{ task.status }}"
+         data-due="{{ task.due_date|date:'Y-m-d' }}"
+         data-title="{{ task.title }}"
+         data-task-id="{{ task.pk }}"
+         data-status-url="{% url 'planner:task_set_status' task.pk %}"
+         data-delete-url="{% url 'planner:task_delete' task.pk %}">
 
   <a class="subject-link" href="{% url 'planner:subject_detail' task.subject.pk %}">
     <span class="dot" style="background: {{ task.subject.color }}"></span>{{ task.subject.name }}
   </a>
 
-  <h1 class="detail-title {% if task.status == 'completed' or task.status == 'cancelled' %}finished{% endif %} {% if task.status == 'cancelled' %}cancelled{% endif %}">{{ task.title }}</h1>
+  <h1 class="detail-title {% if task.status == 'completed' or task.status == 'cancelled' %}finished{% endif %} {% if task.status == 'cancelled' %}cancelled{% endif %}" id="detailTitle">{{ task.title }}</h1>
 
   <p class="status-line">
-    <span class="st st-{{ task.status }}">
-      <svg class="mark mark-{{ task.status }}" aria-hidden="true"><use href="#st-{{ task.status }}"/></svg>{{ task.get_status_display }}
+    <span class="st st-{{ task.status }}" id="statusText">
+      <svg class="mark mark-{{ task.status }}" id="statusMark" aria-hidden="true"><use href="#st-{{ task.status }}" id="statusUse"/></svg><span id="statusLabel">{{ task.get_status_display }}</span>
     </span>
   </p>
 
@@ -63,6 +101,42 @@
   {% else %}
     <p class="description blank">No description yet.</p>
   {% endif %}
+
+  {# Focus timer: only for tasks that are still open #}
+  <section class="focus" id="focus" aria-label="Focus timer" {% if task.status != 'pending' and task.status != 'in_progress' %}hidden{% endif %}>
+
+    <div class="focus-idle-wrap" id="focusIdle">
+      <div class="focus-idle">
+        <button type="button" class="btn btn-primary" id="focusStart">Start focus</button>
+        <div class="lengths" role="group" aria-label="Session length in minutes">
+          <button type="button" data-min="15" aria-pressed="false">15</button>
+          <button type="button" data-min="25" aria-pressed="true">25</button>
+          <button type="button" data-min="45" aria-pressed="false">45</button>
+        </div>
+      </div>
+      <p class="focus-hint">Minutes of quiet work on this task. The rest of the page steps back while the timer runs.</p>
+    </div>
+
+    <div id="focusRun" hidden>
+      <p class="timer" id="timer" role="timer" aria-live="off">25:00</p>
+      <div class="focus-bar" aria-hidden="true"><div id="focusBar"></div></div>
+      <div class="focus-actions">
+        <button type="button" class="btn" id="focusPause">Pause</button>
+        <button type="button" class="btn-text" id="focusStop">Stop</button>
+      </div>
+    </div>
+
+    <div class="focus-done" id="focusDone" hidden>
+      <h2>Session complete.</h2>
+      <div class="focus-actions">
+        <button type="button" class="btn btn-primary" data-toggle-status>
+          <svg class="icon"><use href="#i-check"/></svg>Mark task done
+        </button>
+        <button type="button" class="btn" id="focusAgain">Another session</button>
+      </div>
+    </div>
+
+  </section>
 
   <dl class="facts">
     <div id="dueBox">
@@ -87,7 +161,10 @@
     <a class="btn btn-primary" href="{% url 'planner:task_update' task.pk %}">
       <svg class="icon"><use href="#i-edit"/></svg>Edit task
     </a>
-    <a class="btn-text danger push" href="{% url 'planner:task_delete' task.pk %}">
+    <button type="button" class="btn" id="doneBtn" data-toggle-status>
+      <svg class="icon"><use href="#i-check"/></svg><span id="doneBtnText">{% if task.status == 'completed' %}Reopen{% else %}Mark done{% endif %}</span>
+    </button>
+    <a class="btn-text danger push" href="{% url 'planner:task_delete' task.pk %}" data-delete-page data-redirect="{% url 'planner:task_list' %}">
       <svg class="icon"><use href="#i-trash"/></svg>Delete task
     </a>
   </div>
@@ -100,16 +177,171 @@
 <script>
   (function () {
     var card = document.getElementById('taskCard');
-    var n = Taskat.note(card.dataset.due, card.dataset.status);
-    if (!n) return;
+    var LABELS = { pending: 'Pending', in_progress: 'In Progress', completed: 'Completed', cancelled: 'Cancelled' };
 
-    document.getElementById('dueNote').textContent = n.text;
+    /* ----- due date notes + status display (also runs after a status change) ----- */
+    function refresh() {
+      var status = card.dataset.status;
+      var n = Taskat.note(card.dataset.due, status);
 
-    if (n.late) {
-      document.getElementById('latePill').textContent = n.text;
-      document.getElementById('overdueAlert').hidden = false;
-      document.getElementById('dueBox').classList.add('late');
+      var dueNote = document.getElementById('dueNote');
+      if (dueNote) dueNote.textContent = n ? n.text : '';
+      document.getElementById('latePill').textContent = n && n.late ? n.text : '';
+      document.getElementById('overdueAlert').hidden = !(n && n.late);
+      document.getElementById('dueBox').classList.toggle('late', !!(n && n.late));
+
+      document.getElementById('statusLabel').textContent = LABELS[status];
+      document.getElementById('statusText').className = 'st st-' + status;
+      document.getElementById('statusMark').setAttribute('class', 'mark mark-' + status);
+      document.getElementById('statusUse').setAttribute('href', '#st-' + status);
+
+      var title = document.getElementById('detailTitle');
+      title.classList.toggle('finished', status === 'completed' || status === 'cancelled');
+      title.classList.toggle('cancelled', status === 'cancelled');
+
+      document.getElementById('doneBtnText').textContent = status === 'completed' ? 'Reopen' : 'Mark done';
+
+      var open = Taskat.isOpen(status);
+      document.getElementById('focus').hidden = !open;
+      if (!open) stopFocus();
     }
+
+    /* ----- focus timer ----- */
+    var KEY = 'taskat-focus';
+    var taskId = card.dataset.taskId;
+    var baseTitle = document.title;
+    var minutes = 25;
+    var run = null;               // { total, endsAt | null, remaining | null }
+    var tick = null;
+    var audio = null;
+
+    var el = {
+      idle: document.getElementById('focusIdle'), runBox: document.getElementById('focusRun'),
+      done: document.getElementById('focusDone'), timer: document.getElementById('timer'),
+      bar: document.getElementById('focusBar'), pause: document.getElementById('focusPause')
+    };
+
+    function unlockAudio() {
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) {}
+    }
+    function beep() {
+      if (!audio) return;
+      [0, 0.3].forEach(function (t, i) {
+        var o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t;
+        o.frequency.value = i ? 660 : 880;
+        o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.2, at + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+        o.start(at); o.stop(at + 0.55);
+      });
+    }
+
+    function save() {
+      try {
+        if (run) localStorage.setItem(KEY, JSON.stringify({ task: taskId, total: run.total, endsAt: run.endsAt, remaining: run.remaining }));
+        else localStorage.removeItem(KEY);
+      } catch (e) {}
+    }
+
+    function show(which) {        // 'idle' | 'run' | 'done'
+      el.idle.hidden = which !== 'idle';
+      el.runBox.hidden = which !== 'run';
+      el.done.hidden = which !== 'done';
+      document.body.classList.toggle('focusing', which === 'run');
+      if (which !== 'run') document.title = baseTitle;
+    }
+
+    function left() { return run.endsAt ? Math.max(0, run.endsAt - Date.now()) : run.remaining; }
+
+    function paint() {
+      var ms = left();
+      var s = Math.ceil(ms / 1000);
+      var text = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      el.timer.textContent = text;
+      el.bar.style.width = ((1 - ms / run.total) * 100) + '%';
+      document.title = text + ' - ' + card.dataset.title;
+      if (run.endsAt && ms <= 0) finish();
+    }
+
+    function startTick() { clearInterval(tick); tick = setInterval(paint, 250); }
+
+    function finish() {
+      clearInterval(tick);
+      run = null; save();
+      show('done');
+      beep();
+      Taskat.toast('Focus session complete.');
+    }
+
+    function stopFocus() {
+      clearInterval(tick);
+      run = null; save();
+      show('idle');
+    }
+
+    function begin() {
+      unlockAudio();
+      var total = minutes * 60000;
+      run = { total: total, endsAt: Date.now() + total, remaining: null };
+      save(); show('run'); el.timer.classList.remove('paused'); el.pause.textContent = 'Pause';
+      paint(); startTick();
+    }
+
+    document.getElementById('focusStart').addEventListener('click', begin);
+    document.getElementById('focusAgain').addEventListener('click', begin);
+    document.getElementById('focusStop').addEventListener('click', stopFocus);
+
+    el.pause.addEventListener('click', function () {
+      unlockAudio();
+      if (run.endsAt) {                       // pause
+        run.remaining = left(); run.endsAt = null;
+        el.timer.classList.add('paused'); el.pause.textContent = 'Resume';
+      } else {                                // resume
+        run.endsAt = Date.now() + run.remaining; run.remaining = null;
+        el.timer.classList.remove('paused'); el.pause.textContent = 'Pause';
+      }
+      save(); paint();
+    });
+
+    document.querySelectorAll('.lengths button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        minutes = parseInt(b.dataset.min, 10);
+        document.querySelectorAll('.lengths button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        document.getElementById('focusStart').textContent = 'Start focus';
+        try { localStorage.setItem('taskat-focus-min', String(minutes)); } catch (e) {}
+      });
+    });
+
+    // Remember the last session length
+    try {
+      var m = parseInt(localStorage.getItem('taskat-focus-min'), 10);
+      if ([15, 25, 45].indexOf(m) !== -1) {
+        minutes = m;
+        document.querySelectorAll('.lengths button').forEach(function (x) { x.setAttribute('aria-pressed', String(parseInt(x.dataset.min, 10) === m)); });
+      }
+    } catch (e) {}
+
+    // A session survives a page reload
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved && String(saved.task) === String(taskId) && Taskat.isOpen(card.dataset.status)) {
+        run = { total: saved.total, endsAt: saved.endsAt, remaining: saved.remaining };
+        if (run.endsAt && run.endsAt <= Date.now()) { run = null; save(); show('done'); }
+        else {
+          show('run');
+          el.timer.classList.toggle('paused', !run.endsAt);
+          el.pause.textContent = run.endsAt ? 'Pause' : 'Resume';
+          paint(); if (run.endsAt) startTick();
+        }
+      }
+    } catch (e) {}
+
+    document.addEventListener('taskat:change', function (e) { if (e.detail.el === card) refresh(); });
+    refresh();
   })();
 </script>
 {% endblock %}
