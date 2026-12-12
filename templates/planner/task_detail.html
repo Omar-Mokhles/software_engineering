@@ -1,381 +1,115 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ task.title }}{% endblock %}
-{% block breadcrumb %}Tasks{% endblock %}
 
 {% block content %}
 
 <style>
-  .trail {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 8px;
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .trail a:hover {
-    color: var(--primary-dark);
-    text-decoration: underline;
-  }
-
-  .trail .material-symbols-outlined {
-    font-size: 16px;
-  }
-
-  .detail-card {
-    max-width: 900px;
-    padding: 28px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 4px solid var(--primary);   /* replaced by the subject color inline */
-    border-radius: 16px;
-  }
-
-  .overdue-alert {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 18px;
-    margin-bottom: 22px;
-    border-radius: 12px;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-  }
-
-  .overdue-alert b {
-    display: block;
-    margin-bottom: 2px;
-  }
-
-  .overdue-alert .left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .late-pill {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: white;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .meta-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .subject-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: var(--progress-bg);
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  .subject-chip:hover {
-    background: var(--primary-focus);
-  }
-
-  .badges {
-    display: flex;
-    gap: 8px;
-  }
-
-  .badge.overdue {
-    display: none;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-  }
-
+  .detail { max-width: 680px; }
+  .subject-link { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); transition: color .15s; }
+  .subject-link:hover { color: var(--text); }
   .detail-title {
-    margin-bottom: 24px;
-    font-size: 30px;
-    word-break: break-word;
+    font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1.04; letter-spacing: -.035em;
+    margin: 18px 0 20px; overflow-wrap: anywhere;
   }
+  .detail-title.finished { color: var(--muted); }
+  .detail-title.cancelled { text-decoration: line-through; text-decoration-thickness: 2px; }
 
-  .detail-title.finished {
-    text-decoration: line-through;
-    color: var(--slate-600);
-  }
+  .status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 1.0625rem; }
+  .status-line .mark { width: 20px; height: 20px; }
+  .status-line .st { display: inline-flex; align-items: center; gap: 10px; }
 
-  .section-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 17px;
-    font-weight: 600;
-  }
+  .late-note { display: flex; align-items: center; gap: 10px; margin-top: 20px; color: var(--coral); }
 
-  .description-box {
-    padding: 20px 22px;
-    margin-bottom: 26px;
-    border-radius: 14px;
-    background: var(--bg);
-    font-size: 15px;
-    line-height: 1.7;
-    word-break: break-word;
-  }
+  .description { margin-top: 40px; font-size: 1.0625rem; line-height: 1.75; max-width: 62ch; overflow-wrap: anywhere; }
+  .description.blank { color: var(--muted); }
 
-  .description-box.empty-text {
-    color: var(--slate-600);
-  }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .facts dt { color: var(--muted); font-size: .9375rem; margin-bottom: 2px; }
+  .facts dd { font-variant-numeric: tabular-nums; }
+  .facts dd small { display: block; color: var(--muted); font-size: .875rem; }
+  #dueBox.late dd small { color: var(--coral); }
 
-  .info-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-bottom: 30px;
-  }
+  .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 48px; }
+  .detail-actions .push { margin-left: auto; }
 
-  .info-box {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 18px;
-    border-radius: 14px;
-    background: var(--progress-bg);
-  }
-
-  .info-box.late {
-    background: var(--overdue-bg);
-  }
-
-  .info-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    border-radius: 12px;
-    background: white;
-    color: var(--primary);
-  }
-
-  .info-box.late .info-icon {
-    color: var(--overdue-fg);
-  }
-
-  .info-box small {
-    display: block;
-    color: var(--slate-600);
-    font-size: 12px;
-  }
-
-  .info-box b {
-    display: block;
-    margin: 2px 0;
-    font-size: 18px;
-  }
-
-  .info-box.late b,
-  .info-box.late .note {
-    color: var(--overdue-fg);
-  }
-
-  .info-box .note {
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .info-box a:hover b {
-    color: var(--primary-dark);
-  }
-
-  .detail-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .btn-delete {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: var(--overdue-fg);
-    font-weight: 600;
-  }
-
-  .btn-delete:hover {
-    background: var(--overdue-bg);
-  }
-
-  @media (max-width: 700px) {
-    .info-grid { grid-template-columns: 1fr; }
-    .detail-card { padding: 20px; }
-    .detail-title { font-size: 24px; }
-    .overdue-alert { flex-direction: column; align-items: flex-start; }
-    .detail-actions { flex-direction: column-reverse; align-items: stretch; }
-    .detail-actions .btn, .btn-delete { justify-content: center; }
-  }
+  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; gap: 16px; } }
 </style>
 
-<div class="trail">
-  <a href="{% url 'planner:home_view' %}">Home</a>
-  <span class="material-symbols-outlined">chevron_right</span>
-  <a href="{% url 'planner:task_list' %}">Tasks</a>
-  <span class="material-symbols-outlined">chevron_right</span>
-  <span>{{ task.title|truncatechars:40 }}</span>
-</div>
+<a class="back" href="{% url 'planner:task_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Tasks</a>
 
-<div class="page-header">
-  <div>
-    <h1>Task Detail</h1>
-  </div>
-  <div class="header-actions">
-    <a class="btn" href="{% url 'planner:task_list' %}">
-      <span class="material-symbols-outlined">arrow_back</span>Back to Tasks
-    </a>
-  </div>
-</div>
+<article class="detail" id="taskCard" data-status="{{ task.status }}" data-due="{{ task.due_date|date:'Y-m-d' }}">
 
-<article class="detail-card" id="taskCard"
-         style="border-top-color: {{ task.subject.color }}"
-         data-status="{{ task.status }}"
-         data-due="{{ task.due_date|date:'Y-m-d' }}">
+  <a class="subject-link" href="{% url 'planner:subject_detail' task.subject.pk %}">
+    <span class="dot" style="background: {{ task.subject.color }}"></span>{{ task.subject.name }}
+  </a>
 
-  <div class="overdue-alert" id="overdueAlert" role="alert">
-    <div class="left">
-      <span class="material-symbols-outlined">error</span>
-      <div>
-        <b>Immediate action required</b>
-        This task was due on {{ task.due_date|date:"F d, Y" }}.
-      </div>
-    </div>
-    <span class="late-pill" id="latePill"></span>
-  </div>
+  <h1 class="detail-title {% if task.status == 'completed' or task.status == 'cancelled' %}finished{% endif %} {% if task.status == 'cancelled' %}cancelled{% endif %}">{{ task.title }}</h1>
 
-  <div class="meta-row">
-    <a class="subject-chip" href="{% url 'planner:subject_detail' task.subject.pk %}">
-      <span class="dot" style="background: {{ task.subject.color }}"></span>
-      {{ task.subject.name }}
-    </a>
+  <p class="status-line">
+    <span class="st st-{{ task.status }}">
+      <svg class="mark mark-{{ task.status }}" aria-hidden="true"><use href="#st-{{ task.status }}"/></svg>{{ task.get_status_display }}
+    </span>
+  </p>
 
-    <div class="badges">
-      <span class="badge {{ task.status }}">{{ task.get_status_display }}</span>
-      <span class="badge overdue" id="overdueBadge">Overdue</span>
-    </div>
-  </div>
-
-  <h2 class="detail-title {% if task.status == 'completed' or task.status == 'cancelled' %}finished{% endif %}">
-    {{ task.title }}
-  </h2>
-
-  <h3 class="section-label">
-    <span class="material-symbols-outlined">description</span>Description
-  </h3>
+  <p class="late-note" id="overdueAlert" role="alert" hidden>
+    <svg class="icon"><use href="#i-warn"/></svg>
+    <span>Due {{ task.due_date|date:"D j M" }}, <span id="latePill"></span>.</span>
+  </p>
 
   {% if task.description %}
-    <div class="description-box">{{ task.description|linebreaksbr }}</div>
+    <p class="description">{{ task.description|linebreaksbr }}</p>
   {% else %}
-    <div class="description-box empty-text">No description added for this task.</div>
+    <p class="description blank">No description yet.</p>
   {% endif %}
 
-  <div class="info-grid">
-
-    <div class="info-box" id="dueBox">
-      <span class="info-icon"><span class="material-symbols-outlined">event</span></span>
-      <div>
-        <small>Due Date</small>
-        {% if task.due_date %}
-          <b>{{ task.due_date|date:"F d, Y" }}</b>
-          <span class="note" id="dueNote"></span>
-        {% else %}
-          <b>No due date</b>
-        {% endif %}
-      </div>
+  <dl class="facts">
+    <div id="dueBox">
+      <dt>Due</dt>
+      {% if task.due_date %}
+        <dd>{{ task.due_date|date:"D j M Y" }}<small id="dueNote"></small></dd>
+      {% else %}
+        <dd>No due date</dd>
+      {% endif %}
     </div>
-
-    <div class="info-box">
-      <span class="info-icon"><span class="material-symbols-outlined">school</span></span>
-      <div>
-        <small>Belongs to Subject</small>
-        <a href="{% url 'planner:subject_detail' task.subject.pk %}"><b>{{ task.subject.name }}</b></a>
-      </div>
+    <div>
+      <dt>Created</dt>
+      <dd>{{ task.created_at|date:"j M Y" }}<small>{{ task.created_at|date:"H:i" }}</small></dd>
     </div>
-
-    <div class="info-box">
-      <span class="info-icon"><span class="material-symbols-outlined">add_circle</span></span>
-      <div>
-        <small>Created</small>
-        <b>{{ task.created_at|date:"F d, Y" }}</b>
-        <span class="note">{{ task.created_at|date:"H:i" }}</span>
-      </div>
+    <div>
+      <dt>Last updated</dt>
+      <dd>{{ task.updated_at|date:"j M Y" }}<small>{{ task.updated_at|date:"H:i" }}</small></dd>
     </div>
-
-    <div class="info-box">
-      <span class="info-icon"><span class="material-symbols-outlined">update</span></span>
-      <div>
-        <small>Last Updated</small>
-        <b>{{ task.updated_at|date:"F d, Y" }}</b>
-        <span class="note">{{ task.updated_at|date:"H:i" }}</span>
-      </div>
-    </div>
-
-  </div>
+  </dl>
 
   <div class="detail-actions">
-    <a class="btn-delete" href="{% url 'planner:task_delete' task.pk %}">
-      <span class="material-symbols-outlined">delete</span>Delete Task
-    </a>
-
     <a class="btn btn-primary" href="{% url 'planner:task_update' task.pk %}">
-      <span class="material-symbols-outlined">edit</span>Edit Task
+      <svg class="icon"><use href="#i-edit"/></svg>Edit task
+    </a>
+    <a class="btn-text danger push" href="{% url 'planner:task_delete' task.pk %}">
+      <svg class="icon"><use href="#i-trash"/></svg>Delete task
     </a>
   </div>
 
 </article>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var card = document.getElementById('taskCard');
-  var status = card.dataset.status;
-  var due = card.dataset.due;
+  (function () {
+    var card = document.getElementById('taskCard');
+    var n = Taskat.note(card.dataset.due, card.dataset.status);
+    if (!n) return;
 
-  var notFinished = (status === 'pending' || status === 'in_progress');
+    document.getElementById('dueNote').textContent = n.text;
 
-  if (notFinished && due) {
-    var now = new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    var parts = due.split('-');
-    var dueDate = new Date(parts[0], parts[1] - 1, parts[2]);
-
-    var days = Math.round((today - dueDate) / 86400000);
-
-    var dueBox = document.getElementById('dueBox');
-    var dueNote = document.getElementById('dueNote');
-
-    if (days > 0) {
-      document.getElementById('overdueAlert').style.display = 'flex';
-      document.getElementById('overdueBadge').style.display = 'inline-block';
-      document.getElementById('latePill').textContent = days + (days === 1 ? ' day late' : ' days late');
-
-      dueBox.classList.add('late');
-      dueNote.textContent = 'Due date passed';
-    } else if (days === 0) {
-      dueNote.textContent = 'Due today';
-    } else {
-      var left = -days;
-      dueNote.textContent = 'In ' + left + (left === 1 ? ' day' : ' days');
+    if (n.late) {
+      document.getElementById('latePill').textContent = n.text;
+      document.getElementById('overdueAlert').hidden = false;
+      document.getElementById('dueBox').classList.add('late');
     }
-  }
+  })();
 </script>
-
 {% endblock %}

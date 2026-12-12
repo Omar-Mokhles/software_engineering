@@ -4,199 +4,66 @@
 
 {% block auth_content %}
 
-<style>
-  .login-card {
-    background: var(--surface);
-    border-radius: 16px;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-    border-top: 4px solid var(--primary);
-  }
+<h1>Welcome back</h1>
+<p class="lead">Log in to see what's due next.</p>
 
-  .login-body {
-    padding: 32px;
-  }
-
-  .login-body h1 {
-    font-size: 28px;
-    margin-bottom: 6px;
-  }
-
-  .login-body .subtitle {
-    color: var(--slate-600);
-    margin-bottom: 24px;
-  }
-
-  .alert-error {
-    display: flex;
-    gap: 12px;
-    padding: 14px 16px;
-    margin-bottom: 20px;
-    border-radius: 12px;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-  }
-
-  .alert-error b {
-    display: block;
-    margin-bottom: 2px;
-  }
-
-  .field {
-    margin-bottom: 18px;
-  }
-
-  .field label {
-    display: block;
-    margin-bottom: 6px;
-    font-weight: 500;
-  }
-
-  .input-wrap {
-    position: relative;
-  }
-
-  .input-wrap input {
-    width: 100%;
-    height: 46px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 14px;
-    background: var(--bg);
-  }
-
-  .input-wrap input:focus {
-    outline: none;
-    border-color: var(--primary);
-    background: white;
-  }
-
-  .input-wrap.has-error input {
-    border-color: var(--danger);
-    background: var(--overdue-bg);
-  }
-
-  .toggle-password {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: none;
-    background: none;
-    color: var(--slate-600);
-  }
-
-  .input-wrap.has-toggle input {
-    padding-right: 44px;
-  }
-  .btn-login {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    height: 48px;
-    margin-top: 8px;
-    border: none;
-    border-radius: 12px;
-    background: var(--primary);
-    color: white;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .btn-login:hover {
-    background: var(--primary-dark);
-  }
-
-  .login-footer {
-    padding: 18px;
-    text-align: center;
-    background: var(--bg);
-    color: var(--slate-600);
-  }
-
-  .login-footer a {
-    color: var(--primary-dark);
-    font-weight: 600;
-  }
-</style>
-
-<div class="login-card">
-  <div class="login-body">
-
-    <h1>Welcome back</h1>
-    <p class="subtitle">Sign in to access your subjects and study tasks</p>
-
-    {# If Django found errors (wrong username or password) #}
-    {% if form.errors %}
-    <div class="alert-error" role="alert">
-      <span class="material-symbols-outlined">error</span>
-      <div>
-        <b>Authentication failed</b>
-        Please enter a correct username and password.
-      </div>
-    </div>
-    {% endif %}
-
-    <form method="post">
-      {% csrf_token %}
-
-      {# If the user came from a protected page, send them back to it after login #}
-      <input type="hidden" name="next" value="{{ next }}">
-
-      <div class="field">
-        <label for="username">Username</label>
-        <div class="input-wrap {% if form.errors %}has-error{% endif %}">
-          <input type="text" id="username" name="username"
-                 value="{{ form.username.value|default:'' }}"
-                 autocomplete="username" required>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="password">Password</label>
-        <div class="input-wrap has-toggle {% if form.errors %}has-error{% endif %}">
-          <input type="password" id="password" name="password"
-                 autocomplete="current-password" required>
-          <button type="button" class="toggle-password" id="togglePassword"
-                  aria-label="Show password">
-            <span class="material-symbols-outlined" id="eyeIcon">visibility</span>
-          </button>
-        </div>
-      </div>
-
-      <button type="submit" class="btn-login">
-        Log in
-        <span class="material-symbols-outlined">arrow_forward</span>
-      </button>
-    </form>
-
-  </div>
-
-  <div class="login-footer">
-    Don't have an account?
-    <a href="{% url 'accounts:signup' %}">Sign up</a>
-  </div>
+{# If Django found errors (wrong username or password) #}
+{% if form.errors %}
+<div class="alert" role="alert">
+  <svg class="icon"><use href="#i-warn"/></svg>
+  <p>That username and password don't match. Check both and try again.</p>
 </div>
+{% endif %}
 
+<form method="post">
+  {% csrf_token %}
+
+  {# If the user came from a protected page, send them back to it after login #}
+  <input type="hidden" name="next" value="{{ next }}">
+
+  <div class="field">
+    <div class="label-row"><label for="username">Username</label></div>
+    <div class="input-wrap {% if form.errors %}has-error{% endif %}">
+      <input type="text" id="username" name="username"
+             value="{{ form.username.value|default:'' }}"
+             autocomplete="username" required autofocus>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="label-row"><label for="password">Password</label></div>
+    <div class="input-wrap {% if form.errors %}has-error{% endif %}">
+      <input type="password" id="password" name="password"
+             autocomplete="current-password" required>
+      <button type="button" class="toggle-password" id="togglePassword" aria-label="Show password">
+        <svg class="icon"><use href="#i-eye" id="eyeIcon"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary">Log in</button>
+</form>
+
+<p class="auth-foot">
+  New here? <a href="{% url 'accounts:signup' %}">Create an account</a>
+</p>
+
+{% endblock %}
+
+{% block scripts %}
 <script>
-  // بتظهر وبتخفي كلمة المرور
-  var passwordInput = document.getElementById('password');
-  var toggleBtn = document.getElementById('togglePassword');
-  var eyeIcon = document.getElementById('eyeIcon');
+  // Show or hide the password
+  (function () {
+    var input = document.getElementById('password');
+    var btn   = document.getElementById('togglePassword');
+    var icon  = document.getElementById('eyeIcon');
 
-  toggleBtn.addEventListener('click', function () {
-    if (passwordInput.type === 'password') {
-      passwordInput.type = 'text';
-      eyeIcon.textContent = 'visibility_off';
-    } else {
-      passwordInput.type = 'password';
-      eyeIcon.textContent = 'visibility';
-    }
-  });
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      icon.setAttribute('href', show ? '#i-eye-off' : '#i-eye');
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  })();
 </script>
-
-{% endblock %} 
+{% endblock %}

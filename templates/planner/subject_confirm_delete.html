@@ -1,160 +1,43 @@
 {% extends 'base.html' %}
 
 {% block title %}Delete subject{% endblock %}
-{% block breadcrumb %}Subjects{% endblock %}
 
 {% block content %}
 
 <style>
-  .delete-card {
-    max-width: 520px;
-    margin: 40px auto;
-    padding: 28px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: var(--shadow);
-  }
-
-  .delete-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .delete-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: var(--overdue-bg);
-    color: var(--danger);
-  }
-
-  .delete-icon .material-symbols-outlined {
-    font-size: 26px;
-  }
-
-  .permanent-tag {
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .05em;
-  }
-
-  .delete-card h1 {
-    font-size: 24px;
-    margin-bottom: 8px;
-  }
-
-  .delete-card .question {
-    margin-bottom: 20px;
-    color: var(--slate-600);
-  }
-
-  .reference {
-    padding: 16px;
-    margin-bottom: 16px;
-    border-radius: 12px;
-    background: var(--bg);
-    border-left: 5px solid var(--primary);   /* replaced by the subject color inline */
-  }
-
-  .reference small {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--slate-600);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-  }
-
-  .reference h2 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
-    font-size: 18px;
-  }
-
-  .reference p {
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .warning {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 24px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--overdue-bg);
-    color: var(--overdue-fg);
-    font-size: 13px;
-  }
-
-  .warning .material-symbols-outlined {
-    font-size: 20px;
-  }
-
-  .delete-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-  }
-
-  @media (max-width: 480px) {
-    .delete-actions { flex-direction: column-reverse; }
-    .delete-actions .btn { justify-content: center; }
-  }
+  .confirm { max-width: 560px; padding-top: 24px; }
+  .confirm h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -.03em; line-height: 1.06; overflow-wrap: anywhere; }
+  .confirm .lead { margin: 14px 0 32px; color: var(--muted); }
+  .confirm .ref { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .confirm .ref span.count { margin-left: auto; color: var(--muted); }
+  .confirm .warn { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; color: var(--coral); }
+  .confirm .warn .icon { margin-top: 3px; }
+  .confirm .actions-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 </style>
 
-<div class="delete-card">
+<div class="confirm">
+  <h1>Delete “{{ subject.name }}”?</h1>
+  <p class="lead">This can't be undone.</p>
 
-  <div class="delete-top">
-    <span class="delete-icon">
-      <span class="material-symbols-outlined">delete_forever</span>
-    </span>
-    <span class="permanent-tag">PERMANENT</span>
-  </div>
-
-  <h1>Delete subject?</h1>
-  <p class="question">
-    Are you sure you want to delete this subject? This action cannot be undone.
+  <p class="ref">
+    <span class="dot" style="background: {{ subject.color }}"></span>{{ subject.name }}
+    <span class="count">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</span>
   </p>
 
-  <div class="reference" style="border-left-color: {{ subject.color }}">
-    <small>Subject</small>
-    <h2>
-      <span class="dot" style="background: {{ subject.color }}"></span>
-      {{ subject.name }}
-    </h2>
-    <p>{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }} in this subject</p>
-  </div>
-
   {% if subject.tasks.count %}
-  <div class="warning">
-    <span class="material-symbols-outlined">warning</span>
-    <span>
-      All {{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }} linked to this subject will be deleted too.
-    </span>
-  </div>
+  <p class="warn" role="alert">
+    <svg class="icon"><use href="#i-warn"/></svg>
+    <span>The {{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }} in this subject will be deleted too.</span>
+  </p>
   {% endif %}
 
-  <form method="post" class="delete-actions">
+  <form method="post" class="actions-row">
     {% csrf_token %}
-    <a class="btn" href="{% url 'planner:subject_detail' subject.pk %}">Cancel</a>
     <button type="submit" class="btn btn-danger">
-      <span class="material-symbols-outlined">delete</span>Delete Subject
+      <svg class="icon"><use href="#i-trash"/></svg>Delete subject
     </button>
+    <a class="btn" href="{% url 'planner:subject_detail' subject.pk %}">Cancel</a>
   </form>
-
 </div>
 
 {% endblock %}

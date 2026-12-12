@@ -47,10 +47,6 @@ Priorities follow MoSCoW. Every story was checked against INVEST.
 | US-17 | As a student, I want to see overdue tasks highlighted so that I notice immediately what I have missed. | Could | tasks |
 | US-18 | As an administrator, I want to manage users, subjects and tasks from the admin panel so that I can fix data problems and support students. | Should | admin |
 | US-19 | As an administrator, I want to search and filter tasks by status and due date in the admin panel so that I can investigate problems quickly. | Could | admin |
-| US-20 | As a student, I want to search my tasks by a keyword in the title or description so that I can quickly find a specific task. | Could | tasks |
-| US-21 | As a student, I want to change my password so that I can keep my account secure. | Should | auth |
-| US-22 | As a student, I want to set a priority (Low, Medium, High) for each task so that I can decide what to do first. | Should | tasks |
-
 
 ## 3. Acceptance criteria (Gherkin)
 
@@ -180,8 +176,8 @@ Feature: Be sure that my subjects and tasks are visible only to me
 ## 5. MoSCoW summary and MVP scope
 
 - **Must:** US-01, US-02, US-03, US-04, US-05, US-08, US-09, US-10, US-15
-- **Should:** US-06, US-07, US-11, US-12, US-13, US-14, US-18, US-21, US-22
-- **Could:** US-16, US-17, US-19, US-20
+- **Should:** US-06, US-07, US-11, US-12, US-13, US-14, US-18
+- **Could:** US-16, US-17, US-19
 - **Won't (this release):**
   - Native mobile application
   - Two-way sync with Google Calendar or other calendars

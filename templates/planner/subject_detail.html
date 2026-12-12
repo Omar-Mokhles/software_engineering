@@ -1,440 +1,149 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ subject.name }}{% endblock %}
-{% block breadcrumb %}Subjects{% endblock %}
 
 {% block content %}
 
 <style>
-  .trail {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .trail a:hover {
-    color: var(--primary-dark);
-    text-decoration: underline;
-  }
-
-  .trail .material-symbols-outlined {
-    font-size: 16px;
-  }
-
+  /* The subject's own colour tints the top of its page */
   .subject-hero {
-    padding: 28px;
-    margin-bottom: 28px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 4px solid var(--primary);   /* replaced by the subject color inline */
-    border-radius: 16px;
+    position: relative; margin: 0 0 56px; padding-top: 8px;
   }
-
-  .hero-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
+  .subject-hero::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    inset: -160px -30% -80px -30%;
+    background: radial-gradient(ellipse 38% 55% at 38% 45%, color-mix(in srgb, var(--c) 22%, transparent), transparent 100%);
   }
-
-  .hero-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    color: var(--slate-600);
-    font-size: 13px;
+  .subject-hero h1 {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1.02; letter-spacing: -.035em;
+    overflow-wrap: anywhere;
   }
+  .hero-desc { margin-top: 16px; max-width: 56ch; color: var(--muted); font-size: 1.0625rem; }
+  .hero-desc.blank { color: var(--faint); }
 
-  .hero-title {
-    font-size: 32px;
-    margin-bottom: 10px;
-    word-break: break-word;
-  }
+  .progress-line { margin-top: 36px; max-width: 520px; }
+  .progress-line .stats { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--muted); margin-bottom: 12px; }
+  .progress-line .stats b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .progress { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .progress div { width: 0; height: 100%; background: var(--c); transition: width .5s ease; }
 
-  .hero-desc {
-    max-width: 720px;
-    margin-bottom: 22px;
-    color: var(--slate-600);
-    font-size: 15px;
-  }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 24px; }
 
-  .hero-actions {
-    display: flex;
-    gap: 10px;
-  }
+  .tasks-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tasks-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.625rem; letter-spacing: -.02em; }
 
-  .mini-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 200px));
-    gap: 12px;
-  }
-
-  .mini-stat {
-    padding: 14px 16px;
-    border-radius: 12px;
-    background: var(--bg);
-  }
-
-  .mini-stat span {
-    display: block;
-    margin-bottom: 2px;
-    color: var(--slate-600);
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-  }
-
-  .mini-stat b {
-    font-size: 20px;
-  }
-
-  .progress {
-    height: 6px;
-    margin-top: 8px;
-    border-radius: 999px;
-    background: var(--border);
-    overflow: hidden;
-  }
-
-  .progress div {
-    width: 0;
-    height: 100%;
-    background: var(--primary);
-    transition: width .3s;
-  }
-
-  .tasks-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .tasks-head h2 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 22px;
-  }
-
-  .count-pill {
-    padding: 2px 12px;
-    border-radius: 999px;
-    background: var(--primary-focus);
-    color: var(--primary-dark);
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .filters {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 12px;
-    margin-bottom: 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-
-  .filters > span {
-    margin-right: 6px;
-    font-weight: 600;
-  }
-
-  .filter-btn {
-    padding: 6px 14px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--slate-600);
-    font-weight: 500;
-  }
-
-  .filter-btn:hover {
-    background: var(--bg);
-  }
-
-  .filter-btn.active {
-    background: var(--primary-focus);
-    color: var(--primary-dark);
-    font-weight: 600;
-  }
-
-  .task-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 18px;
-    margin-bottom: 10px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 5px solid var(--slate-600);
-    border-radius: 12px;
-  }
-
-  .task-item.pending     { border-left-color: var(--slate-600); }
-  .task-item.in_progress { border-left-color: var(--progress-fg); }
-  .task-item.completed   { border-left-color: var(--done-fg); }
-  .task-item.cancelled   { border-left-color: var(--cancel-fg); }
-
-  .task-info {
-    min-width: 0;
-  }
-
-  .task-name {
-    display: block;
-    margin-bottom: 4px;
-    font-weight: 600;
-    font-size: 15px;
-  }
-
-  .task-name:hover {
-    color: var(--primary-dark);
-  }
-
-  .task-item.completed .task-name,
-  .task-item.cancelled .task-name {
-    text-decoration: line-through;
-    color: var(--slate-600);
-  }
-
-  .task-due {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--slate-600);
-    font-size: 13px;
-  }
-
-  .task-due .material-symbols-outlined {
-    font-size: 16px;
-  }
-
-  .task-side {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  .task-side .badge {
-    margin-right: 8px;
-  }
-
-  .icon-btn {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    color: var(--slate-600);
-  }
-
-  .icon-btn:hover {
-    background: var(--bg);
-    color: var(--slate-900);
-  }
-
-  .icon-btn.delete:hover {
-    background: var(--overdue-bg);
-    color: var(--danger);
-  }
-
-  .empty-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-  }
-
-  #noFilterResults {
-    display: none;
-  }
-
-  @media (max-width: 700px) {
-    .mini-stats { grid-template-columns: 1fr; }
-    .hero-title { font-size: 26px; }
-    .task-item { flex-direction: column; align-items: flex-start; }
-    .tasks-head { flex-direction: column; align-items: flex-start; }
-  }
+  @media (max-width: 640px) { .subject-hero { margin-bottom: 40px; } }
 </style>
 
-<div class="trail">
-  <a href="{% url 'planner:home_view' %}">Home</a>
-  <span class="material-symbols-outlined">chevron_right</span>
-  <a href="{% url 'planner:subject_list' %}">Subjects</a>
-  <span class="material-symbols-outlined">chevron_right</span>
-  <span>{{ subject.name }}</span>
-</div>
+<a class="back" href="{% url 'planner:subject_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Subjects</a>
 
-<div class="page-header">
-  <div>
-    <h1>Subject Overview</h1>
+<section class="subject-hero" style="--c: {{ subject.color }}">
+  <h1>{{ subject.name }}</h1>
+
+  {% if subject.description %}
+    <p class="hero-desc">{{ subject.description }}</p>
+  {% else %}
+    <p class="hero-desc blank">No description yet.</p>
+  {% endif %}
+
+  <div class="progress-line">
+    <p class="stats">
+      <span><b>{{ tasks.count }}</b> task{{ tasks.count|pluralize }}</span>
+      <span><b id="doneCount">0</b> done</span>
+      <span><b id="percentText">0%</b> complete</span>
+    </p>
+    <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
   </div>
-  <div class="header-actions">
-    <a class="btn" href="{% url 'planner:subject_list' %}">
-      <span class="material-symbols-outlined">arrow_back</span>Back to Subjects
+
+  <div class="hero-actions">
+    <a class="btn-text" href="{% url 'planner:subject_update' subject.pk %}">
+      <svg class="icon"><use href="#i-edit"/></svg>Edit subject
+    </a>
+    <a class="btn-text danger" href="{% url 'planner:subject_delete' subject.pk %}">
+      <svg class="icon"><use href="#i-trash"/></svg>Delete
     </a>
   </div>
-</div>
-
-<section class="subject-hero" style="border-top-color: {{ subject.color }}">
-
-  <div class="hero-top">
-    <div>
-      <div class="hero-meta">
-        <span class="dot" style="background: {{ subject.color }}"></span>
-        <span>Created {{ subject.created_at|date:"M d, Y" }}</span>
-      </div>
-
-      <h2 class="hero-title">{{ subject.name }}</h2>
-
-      <p class="hero-desc">
-        {{ subject.description|default:"No description yet." }}
-      </p>
-    </div>
-
-    <div class="hero-actions">
-      <a class="btn" href="{% url 'planner:subject_update' subject.pk %}">
-        <span class="material-symbols-outlined">edit</span>Edit Subject
-      </a>
-      <a class="btn" style="color: var(--overdue-fg)" href="{% url 'planner:subject_delete' subject.pk %}">
-        <span class="material-symbols-outlined">delete</span>Delete
-      </a>
-    </div>
-  </div>
-
-  <div class="mini-stats">
-    <div class="mini-stat">
-      <span>Tasks</span>
-      <b>{{ tasks.count }}</b>
-    </div>
-    <div class="mini-stat">
-      <span>Completed</span>
-      <b id="doneCount">0</b>
-    </div>
-    <div class="mini-stat">
-      <span>Completion</span>
-      <b id="percentText">0%</b>
-      <div class="progress"><div id="progressBar"></div></div>
-    </div>
-  </div>
-
 </section>
 
 <div class="tasks-head">
-  <h2>
-    Tasks in this Subject
-    <span class="count-pill">{{ tasks.count }}</span>
-  </h2>
-
+  <h2>Tasks</h2>
   <a class="btn btn-primary" href="{% url 'planner:task_create_in_subject' subject.pk %}">
-    <span class="material-symbols-outlined">add</span>Add Task
+    <svg class="icon"><use href="#i-plus"/></svg>Add task
   </a>
 </div>
 
 {% if tasks %}
 
-<div class="filters">
-  <span>Filter:</span>
-  <button type="button" class="filter-btn active" data-filter="all">All (<span data-count="all">0</span>)</button>
-  <button type="button" class="filter-btn" data-filter="pending">Pending (<span data-count="pending">0</span>)</button>
-  <button type="button" class="filter-btn" data-filter="in_progress">In Progress (<span data-count="in_progress">0</span>)</button>
-  <button type="button" class="filter-btn" data-filter="completed">Completed (<span data-count="completed">0</span>)</button>
+<div class="tabs" role="group" aria-label="Filter by status">
+  <button type="button" class="tab filter-btn active" data-filter="all">All<span class="n" data-count="all">0</span></button>
+  <button type="button" class="tab filter-btn" data-filter="pending">Pending<span class="n" data-count="pending">0</span></button>
+  <button type="button" class="tab filter-btn" data-filter="in_progress">In Progress<span class="n" data-count="in_progress">0</span></button>
+  <button type="button" class="tab filter-btn" data-filter="completed">Completed<span class="n" data-count="completed">0</span></button>
+  <button type="button" class="tab filter-btn" data-filter="cancelled">Cancelled<span class="n" data-count="cancelled">0</span></button>
 </div>
 
-<div id="taskList">
+<ul class="rows" id="taskList">
   {% for task in tasks %}
-  <article class="task-item {{ task.status }}" data-status="{{ task.status }}">
-
-    <div class="task-info">
-      <a class="task-name" href="{% url 'planner:task_detail' task.pk %}">{{ task.title }}</a>
-      <p class="task-due">
-        <span class="material-symbols-outlined">event</span>
-        {% if task.due_date %}Due {{ task.due_date|date:"M d, Y" }}{% else %}No due date{% endif %}
-      </p>
-    </div>
-
-    <div class="task-side">
-      <span class="badge {{ task.status }}">{{ task.get_status_display }}</span>
-
-      <a class="icon-btn" href="{% url 'planner:task_update' task.pk %}" aria-label="Edit {{ task.title }}">
-        <span class="material-symbols-outlined">edit</span>
-      </a>
-      <a class="icon-btn delete" href="{% url 'planner:task_delete' task.pk %}" aria-label="Delete {{ task.title }}">
-        <span class="material-symbols-outlined">delete</span>
-      </a>
-    </div>
-
-  </article>
+    {% include 'planner/_task_row.html' with task=task show_subject=False %}
   {% endfor %}
+</ul>
 
-  <p class="empty" id="noFilterResults">No tasks with this status.</p>
-</div>
+<p class="empty-note" id="noFilterResults" hidden>No tasks with this status.</p>
 
 {% else %}
 
-<div class="empty-card">
-  <div class="empty">
-    <span class="material-symbols-outlined">assignment</span>
-    <p><b>No tasks added for this subject yet</b></p>
-    <p style="margin-bottom: 16px">Click "Add Task" to schedule assignments, reading and exam preparation.</p>
-    <a class="btn btn-primary" href="{% url 'planner:task_create_in_subject' subject.pk %}">
-      <span class="material-symbols-outlined">add</span>Add first task
-    </a>
-  </div>
+<div class="empty">
+  <h2>No tasks in {{ subject.name }} yet.</h2>
+  <p>Add assignments, readings or exam prep and they'll be listed here.</p>
+  <a class="btn btn-primary" href="{% url 'planner:task_create_in_subject' subject.pk %}">
+    <svg class="icon"><use href="#i-plus"/></svg>Add the first task
+  </a>
 </div>
 
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
 <script>
-  var rows = document.querySelectorAll('.task-item');
-  var filterButtons = document.querySelectorAll('.filter-btn');
-  var noResults = document.getElementById('noFilterResults');
+  (function () {
+    var rows = document.querySelectorAll('.task-row');
+    var tabs = document.querySelectorAll('.filter-btn');
+    var none = document.getElementById('noFilterResults');
+    var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
 
-  var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0 };
-
-  rows.forEach(function (row) {
-    var status = row.dataset.status;
-    if (counts[status] !== undefined) counts[status]++;
-  });
-
-  document.querySelectorAll('[data-count]').forEach(function (el) {
-    el.textContent = counts[el.dataset.count];
-  });
-
-  var percent = rows.length ? Math.round(counts.completed / rows.length * 100) : 0;
-  document.getElementById('doneCount').textContent = counts.completed;
-  document.getElementById('percentText').textContent = percent + '%';
-  document.getElementById('progressBar').style.width = percent + '%';
-
-  // ----- Filter the list -----
-  filterButtons.forEach(function (button) {
-    button.addEventListener('click', function () {
-      var filter = button.dataset.filter;
-      var visible = 0;
-
-      filterButtons.forEach(function (b) { b.classList.remove('active'); });
-      button.classList.add('active');
-
-      rows.forEach(function (row) {
-        var show = (filter === 'all' || row.dataset.status === filter);
-        row.style.display = show ? '' : 'none';
-        if (show) visible++;
-      });
-
-      noResults.style.display = (visible === 0) ? 'block' : 'none';
+    rows.forEach(function (row) {
+      var s = row.dataset.status;
+      if (counts[s] !== undefined) counts[s]++;
     });
-  });
-</script>
 
+    document.querySelectorAll('[data-count]').forEach(function (el) {
+      el.textContent = counts[el.dataset.count];
+    });
+
+    var percent = rows.length ? Math.round(counts.completed / rows.length * 100) : 0;
+    document.getElementById('doneCount').textContent = counts.completed;
+    document.getElementById('percentText').textContent = percent + '%';
+    document.getElementById('progressBar').style.width = percent + '%';
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var filter = tab.dataset.filter;
+        var visible = 0;
+
+        tabs.forEach(function (t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+
+        rows.forEach(function (row) {
+          var show = filter === 'all' || row.dataset.status === filter;
+          row.hidden = !show;
+          if (show) visible++;
+        });
+
+        none.hidden = visible !== 0;
+      });
+    });
+  })();
+</script>
 {% endblock %}
