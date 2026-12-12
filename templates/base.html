@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{% block title %}Today{% endblock %} - Taskat</title>
 
   {# Set the theme before first paint so the page never flashes the wrong colours #}
@@ -269,6 +270,59 @@
     .mark-completed   { color: var(--sage); }
     .mark-cancelled   { color: var(--faint); }
 
+
+    /* ---------- Interactive status mark (click to complete) ---------- */
+    .mark-btn {
+      position: relative; z-index: 1;
+      display: grid; place-items: center; width: 32px; height: 32px; margin: -7px;
+      padding: 0; border: 0; border-radius: 50%; background: none;
+      color: var(--muted); cursor: pointer;
+    }
+    .mark-btn svg { width: 18px; height: 18px; overflow: visible; }
+    .mark-btn .m-ring  { transition: opacity .2s; }
+    .mark-btn .m-half, .mark-btn .m-fill, .mark-btn .m-slash { opacity: 0; }
+    .mark-btn .m-fill  {
+      transform-box: fill-box; transform-origin: center; transform: scale(.3);
+      transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .15s;
+    }
+    .mark-btn .m-check {
+      fill: none; stroke: var(--night); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+      stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+      transition: stroke-dashoffset .22s ease .12s;
+    }
+    /* hint: a faint check on hover for open tasks */
+    .mark-btn[data-status="pending"]:hover .m-check,
+    .mark-btn[data-status="in_progress"]:hover .m-check { opacity: .7; stroke: currentColor; stroke-dashoffset: 0; }
+    .mark-btn[data-status="pending"]:hover { color: var(--sage); }
+    .mark-btn[data-status="in_progress"] { color: var(--lamp-text); }
+    .mark-btn[data-status="in_progress"] .m-half { opacity: 1; }
+    .mark-btn[data-status="completed"] { color: var(--sage); }
+    .mark-btn[data-status="completed"] .m-ring { opacity: 0; }
+    .mark-btn[data-status="completed"] .m-fill { opacity: 1; transform: scale(1); }
+    .mark-btn[data-status="completed"] .m-check { opacity: 1; stroke-dashoffset: 0; }
+    .mark-btn[data-status="cancelled"] { color: var(--faint); }
+    .mark-btn[data-status="cancelled"] .m-slash { opacity: 1; }
+    .mark-btn.pop { animation: pop .32s ease-out; }
+    @keyframes pop { 40% { transform: scale(1.25); } }
+
+    .task-row .row-title { transition: color .3s, opacity .3s; }
+    .task-row.completed .row-title { opacity: .6; }
+    .task-row.is-deleting, .is-deleting { display: none; }
+    .task-row.leaving { opacity: 0; transition: opacity .35s; }
+
+    /* ---------- Toasts ---------- */
+    .toasts { position: fixed; left: 24px; bottom: 24px; z-index: 50; display: grid; gap: 8px; max-width: calc(100vw - 48px); }
+    .toast {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 10px 10px 18px;
+      background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px;
+      box-shadow: 0 12px 32px rgb(0 0 0 / .28);
+      animation: toast-in .25s ease-out;
+    }
+    .toast button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--lamp-text); font-weight: 600; }
+    .toast button:hover { background: var(--deep); }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
     @media (max-width: 640px) {
       .row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
       .row .actions { grid-column: 2 / -1; opacity: 1; margin-left: -10px; }
@@ -461,33 +515,220 @@
 {% endif %}
 
 <script>
-  /* Shared helpers: relative due dates for every element marked data-task */
+  /* Shared helpers: dates, one-click status, toasts, undoable delete */
   (function () {
     var now = new Date();
     var t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    window.Taskat = {
-      isOpen: function (status) { return status === 'pending' || status === 'in_progress'; },
+    // Tell the server the user's own "today" (it may run in another time zone)
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    document.cookie = 'taskat_today=' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+                      '; path=/; max-age=86400; SameSite=Lax';
 
-      // whole days from today until the ISO date (negative = past)
-      daysUntil: function (iso) {
-        if (!iso) return null;
-        var p = iso.split('-');
-        return Math.round((new Date(p[0], p[1] - 1, p[2]) - t0) / 86400000);
-      },
+    var LABELS = { pending: 'Pending', in_progress: 'In Progress', completed: 'Completed', cancelled: 'Cancelled' };
+    var T = window.Taskat = {};
 
-      // { text, late } for an open task that has a due date, otherwise null
-      note: function (iso, status) {
-        var d = window.Taskat.daysUntil(iso);
-        if (d === null || !window.Taskat.isOpen(status)) return null;
-        if (d < 0)   return { text: -d + (d === -1 ? ' day late' : ' days late'), late: true };
-        if (d === 0) return { text: 'Today', late: false };
-        if (d === 1) return { text: 'Tomorrow', late: false };
-        return { text: 'In ' + d + ' days', late: false };
-      }
+    T.isOpen = function (status) { return status === 'pending' || status === 'in_progress'; };
+
+    // whole days from today until the ISO date (negative = past)
+    T.daysUntil = function (iso) {
+      if (!iso) return null;
+      var p = iso.split('-');
+      return Math.round((new Date(p[0], p[1] - 1, p[2]) - t0) / 86400000);
     };
 
-    // Theme toggle: remembers the choice on this device
+    // { text, late } for an open task that has a due date, otherwise null
+    T.note = function (iso, status) {
+      var d = T.daysUntil(iso);
+      if (d === null || !T.isOpen(status)) return null;
+      if (d < 0)   return { text: -d + (d === -1 ? ' day late' : ' days late'), late: true };
+      if (d === 0) return { text: 'Today', late: false };
+      if (d === 1) return { text: 'Tomorrow', late: false };
+      return { text: 'In ' + d + ' days', late: false };
+    };
+
+    // Pages listen to this to recount things (status changed, row hidden or removed)
+    T.changed = function (el) {
+      document.dispatchEvent(new CustomEvent('taskat:change', { detail: { el: el } }));
+    };
+
+    /* ----- network ----- */
+    T.csrf = function () {
+      var m = document.querySelector('meta[name="csrf-token"]');
+      return m ? m.content : '';
+    };
+    T.post = function (url, data) {
+      return fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: {
+          'X-CSRFToken': T.csrf(), 'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams(data || {})
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+    };
+
+    /* ----- toast ----- */
+    var box = null;
+    T.toast = function (message, opts) {
+      opts = opts || {};
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'toasts';
+        box.setAttribute('role', 'status');
+        box.setAttribute('aria-live', 'polite');
+        document.body.appendChild(box);
+      }
+      var el = document.createElement('div');
+      el.className = 'toast';
+      var text = document.createElement('span');
+      text.textContent = message;
+      el.appendChild(text);
+
+      var timer = null;
+      function close() { clearTimeout(timer); if (el.parentNode) el.parentNode.removeChild(el); }
+
+      if (opts.action) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = opts.action;
+        b.addEventListener('click', function () { close(); if (opts.onAction) opts.onAction(); });
+        el.appendChild(b);
+      }
+      box.appendChild(el);
+      timer = setTimeout(function () { close(); if (opts.onExpire) opts.onExpire(); }, opts.duration || 5000);
+      return { close: close };
+    };
+
+    /* ----- one-click status ----- */
+    T.applyStatus = function (box, status, animate) {
+      var title = box.dataset.title || '';
+      box.dataset.status = status;
+      ['pending', 'in_progress', 'completed', 'cancelled'].forEach(function (s) { box.classList.remove(s); });
+      box.classList.add(status);
+
+      box.querySelectorAll('.mark-btn').forEach(function (btn) {
+        btn.dataset.status = status;
+        btn.setAttribute('aria-pressed', String(status === 'completed'));
+        btn.setAttribute('aria-label', status === 'completed'
+          ? 'Reopen task: ' + title : 'Mark as completed: ' + title);
+        if (animate && status === 'completed') {
+          btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+        }
+      });
+
+      var st = box.querySelector('.row-sub [class^="st-"]');
+      if (st) { st.className = 'st-' + status; st.textContent = LABELS[status]; }
+
+      var noteEl = box.querySelector('.due-note');
+      if (noteEl) {
+        var n = T.note(box.dataset.due, status);
+        noteEl.textContent = n ? n.text : '';
+        box.classList.toggle('is-late', !!(n && n.late));
+      }
+      T.changed(box);
+    };
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-toggle-status]');
+      if (!btn) return;
+      var box = btn.closest('[data-status-url]');
+      if (!box) return;
+      e.preventDefault();
+
+      var from = box.dataset.status;
+      var to = from === 'completed' ? 'pending' : 'completed';
+      T.applyStatus(box, to, true);                       // instant, then confirm with the server
+
+      T.post(box.dataset.statusUrl, { status: to }).then(function (d) {
+        if (d.status !== to) T.applyStatus(box, d.status, false);
+      }).catch(function () {
+        T.applyStatus(box, from, false);
+        T.toast("Couldn't update the task. Try again.");
+      });
+    });
+
+    /* ----- delete with undo ----- */
+    // The task is only deleted when the toast runs out. The pending delete lives in
+    // sessionStorage, so it also survives the redirect from a task page to the list.
+    var KEY = 'taskat-pending-delete';
+    var pending = null, leavingOnPurpose = false;
+
+    function rowFor(url) { return document.querySelector('[data-delete-url="' + url + '"].task-row'); }
+    function hideRow(url, on) {
+      var r = rowFor(url);
+      if (r) { r.classList.toggle('is-deleting', on); T.changed(r); }
+    }
+    function store(p) { try { p ? sessionStorage.setItem(KEY, JSON.stringify(p)) : sessionStorage.removeItem(KEY); } catch (e) {} }
+
+    function commit(p) {
+      store(null); pending = null;
+      T.post(p.url).then(function () {
+        var r = rowFor(p.url);
+        if (r) { r.remove(); T.changed(document); }
+      }).catch(function () {
+        hideRow(p.url, false);
+        T.toast("Couldn't delete the task. Try again.");
+      });
+    }
+
+    function schedule(p) {
+      if (pending) commit(pending);            // only one undo at a time
+      pending = p; store(p);
+      hideRow(p.url, true);
+      T.toast(p.label, {
+        action: 'Undo',
+        duration: Math.max(0, p.deadline - Date.now()),
+        onAction: function () { hideRow(p.url, false); pending = null; store(null); },
+        onExpire: function () { if (pending && pending.url === p.url) commit(pending); }
+      });
+    }
+
+    T.deleteWithUndo = function (url, title, redirect) {
+      schedule({ url: url, label: 'Task deleted.', deadline: Date.now() + 6000 });
+      if (redirect) { leavingOnPurpose = true; window.location.href = redirect; }
+    };
+
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-delete-row], [data-delete-page]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      var holder = a.closest('[data-delete-url]');
+      T.deleteWithUndo(holder.dataset.deleteUrl, holder.dataset.title, a.dataset.redirect);
+    });
+
+    // Leaving the page for good while a delete is pending: finish the delete
+    window.addEventListener('pagehide', function () {
+      if (!pending || leavingOnPurpose) return;
+      var fd = new FormData();
+      fd.append('csrfmiddlewaretoken', T.csrf());
+      navigator.sendBeacon(pending.url, fd);
+      store(null);
+    });
+
+    // Arriving on a page with a pending delete (after the redirect): carry on
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (saved && saved.url) {
+        if (saved.deadline <= Date.now()) { commit(saved); }
+        else { schedule(saved); }
+      }
+    } catch (e) {}
+
+    /* ----- relative due dates on every list row ----- */
+    document.querySelectorAll('[data-task]').forEach(function (row) {
+      var n = T.note(row.dataset.due, row.dataset.status);
+      var el = row.querySelector('.due-note');
+      if (n && el) {
+        el.textContent = n.text;
+        if (n.late) row.classList.add('is-late');
+      }
+    });
+
+    /* ----- theme toggle ----- */
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var root = document.documentElement;
@@ -495,15 +736,6 @@
         root.setAttribute('data-theme', next);
         try { localStorage.setItem('taskat-theme', next); } catch (e) {}
       });
-    });
-
-    document.querySelectorAll('[data-task]').forEach(function (row) {
-      var n = window.Taskat.note(row.dataset.due, row.dataset.status);
-      var el = row.querySelector('.due-note');
-      if (n && el) {
-        el.textContent = n.text;
-        if (n.late) row.classList.add('is-late');
-      }
     });
   })();
 </script>

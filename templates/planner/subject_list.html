@@ -26,6 +26,8 @@
   .subject-name { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
   .subject-name::after { content: ""; position: absolute; inset: 0; }
   .subject-desc { margin-top: 2px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .subject-progress { height: 3px; margin-top: 14px; max-width: 360px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .subject-progress div { height: 100%; border-radius: 2px; background: var(--c); }
   .subject-count { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .subject-row .actions { position: relative; z-index: 1; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
   .subject-row:hover .actions, .subject-row:focus-within .actions { opacity: 1; }
@@ -64,9 +66,16 @@
     <div>
       <a class="subject-name" href="{% url 'planner:subject_detail' subject.pk %}">{{ subject.name }}</a>
       {% if subject.description %}<p class="subject-desc">{{ subject.description }}</p>{% endif %}
+      {% if subject.task_total %}
+      <div class="subject-progress" role="img" aria-label="{{ subject.task_done }} of {{ subject.task_total }} tasks done">
+        <div style="width: {% widthratio subject.task_done subject.task_total 100 %}%"></div>
+      </div>
+      {% endif %}
     </div>
 
-    <span class="subject-count">{{ subject.tasks.count }} task{{ subject.tasks.count|pluralize }}</span>
+    <span class="subject-count">
+      {% if subject.task_total %}{{ subject.task_done }} of {{ subject.task_total }} done{% else %}No tasks{% endif %}
+    </span>
 
     <div class="actions">
       <a class="icon-btn" href="{% url 'planner:subject_update' subject.pk %}" aria-label="Edit {{ subject.name }}">
