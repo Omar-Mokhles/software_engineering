@@ -37,7 +37,8 @@
     padding: 14px 12px 14px; border: 0; background: none; text-align: left; color: var(--muted);
     transition: background .15s, color .15s;
   }
-  .day:hover { background: var(--deep); color: var(--text); }
+  .day:hover:not(:disabled) { background: var(--deep); color: var(--text); }
+  .day:disabled { opacity: .35; cursor: default; }
   .day .dnum { font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; line-height: 1.1; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
   .day .dcount { font-size: .875rem; }
   .day[data-has="1"] .dcount { color: var(--text); }
@@ -127,8 +128,8 @@
     </button>
     {% endif %}
     {% for d in week %}
-    <button type="button" class="day" data-day="{{ d.date|date:'Y-m-d' }}" aria-pressed="false">
-      <span class="dname">{% if forloop.first %}Today{% else %}{{ d.date|date:"D" }}{% endif %}</span>
+    <button type="button" class="day{% if d.is_today %} is-today{% endif %}" data-day="{{ d.date|date:'Y-m-d' }}" aria-pressed="false"{% if d.is_past %} disabled{% endif %}>
+      <span class="dname">{% if d.is_today %}Today{% else %}{{ d.date|date:"D" }}{% endif %}</span>
       <span class="dnum">{{ d.date|date:"j" }}</span>
       <span class="dcount">{% if d.count %}{{ d.count }} due{% else %}Free{% endif %}</span>
     </button>
@@ -223,6 +224,7 @@
       var lateCount = all.filter(function (r) { return r.dataset.due && Taskat.daysUntil(r.dataset.due) < 0; }).length;
       week.querySelectorAll('.day').forEach(function (btn) {
         var key = btn.dataset.day;
+        if (btn.disabled) return;          // days that already passed
         var n = key === 'late' ? lateCount : all.filter(function (r) { return r.dataset.due === key; }).length;
         if (key === 'late') {
           btn.hidden = n === 0;
@@ -261,7 +263,7 @@
     if (week) {
       week.addEventListener('click', function (e) {
         var btn = e.target.closest('.day');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
         filter = filter === btn.dataset.day ? null : btn.dataset.day;
         render();
       });

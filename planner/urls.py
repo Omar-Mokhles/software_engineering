@@ -23,4 +23,11 @@ urlpatterns = [
     path('tasks/<int:pk>/edit/', views.task_update, name='task_update'),
     path('tasks/<int:pk>/delete/', views.task_delete, name='task_delete'),
     path('tasks/<int:pk>/status/', views.task_set_status, name='task_set_status'),
+
+    # Task links
+    path('tasks/<int:pk>/links/add/', views.task_link_add, name='task_link_add'),
+    path('tasks/<int:pk>/links/<int:link_pk>/delete/', views.task_link_delete, name='task_link_delete'),
+
+    # Study assistant
+    path('tasks/<int:pk>/assistant/', views.task_assistant, name='task_assistant'),
 ]

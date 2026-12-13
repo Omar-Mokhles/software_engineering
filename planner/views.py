@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Q
 from django.http import JsonResponse
@@ -8,8 +9,13 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .models import Subject, Task
-from .forms import SubjectForm, TaskForm
+from accounts.models import UserSettings
+from . import assistant
+from .models import Subject, Task, TaskLink
+from .forms import SubjectForm, TaskForm, TaskLinkForm
+
+
+MAX_LINKS_PER_TASK = 20
 
 
 def _is_ajax(request):
@@ -44,7 +50,10 @@ def _with_progress(subjects):
 @login_required
 def home_view(request):
     today = _client_today(request)
-    week_end = today + timedelta(days=6)
+    prefs = UserSettings.for_user(request.user)
+    # The calendar week that contains today, starting on the user's chosen day
+    week_start = today - timedelta(days=(today.weekday() - prefs.week_start) % 7)
+    week_end = week_start + timedelta(days=6)
 
     subjects = _with_progress(Subject.objects.filter(owner=request.user))
 
@@ -76,14 +85,16 @@ def home_view(request):
     groups = [{'key': key, 'label': label, 'tasks': buckets[key]}
               for key, label in labels if buckets[key]]
 
-    # Seven days starting today, with the number of open tasks due on each
+    # The whole calendar week, with the number of open tasks due on each day
     per_day = {}
     for task in open_tasks:
-        if task.due_date and today <= task.due_date <= week_end:
+        if task.due_date and week_start <= task.due_date <= week_end:
             per_day[task.due_date] = per_day.get(task.due_date, 0) + 1
-    week = [{'date': today + timedelta(days=i),
-             'count': per_day.get(today + timedelta(days=i), 0)}
-            for i in range(7)]
+    week = []
+    for i in range(7):
+        day = week_start + timedelta(days=i)
+        week.append({'date': day, 'count': per_day.get(day, 0),
+                     'is_today': day == today, 'is_past': day < today})
 
     context = {
         'subjects': subjects,
@@ -150,7 +161,14 @@ def task_list(request):
 @login_required
 def task_detail(request, pk):
     task = get_object_or_404(Task, pk=pk, subject__owner=request.user)
-    return render(request, 'planner/task_detail.html', {'task': task})
+    prefs = UserSettings.for_user(request.user)
+    return render(request, 'planner/task_detail.html', {
+        'task': task,
+        'focus_minutes': prefs.focus_minutes,
+        'focus_options': sorted({15, 25, 45, prefs.focus_minutes}),
+        'assistant_ready': assistant.is_configured(),
+        'assistant_max_mb': assistant.MAX_FILE_BYTES // (1024 * 1024),
+    })
 
 @login_required
 def task_create(request, subject_pk=None):
@@ -214,3 +232,81 @@ def task_set_status(request, pk):
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         return redirect(next_url)
     return redirect('planner:task_detail', pk=task.pk)
+
+
+# ---------------------------------------------------------------- task links
+
+@login_required
+@require_POST
+def task_link_add(request, pk):
+    task = get_object_or_404(Task, pk=pk, subject__owner=request.user)
+    if task.links.count() >= MAX_LINKS_PER_TASK:
+        messages.error(request, f'A task can have up to {MAX_LINKS_PER_TASK} links.')
+        return redirect('planner:task_detail', pk=task.pk)
+
+    form = TaskLinkForm(request.POST)
+    if form.is_valid():
+        link = form.save(commit=False)
+        link.task = task
+        link.save()
+        messages.success(request, 'Link added.')
+    else:
+        problem = next(iter(form.errors.values()))[0]
+        messages.error(request, f'Link not added. {problem}')
+    return redirect('planner:task_detail', pk=task.pk)
+
+
+@login_required
+@require_POST
+def task_link_delete(request, pk, link_pk):
+    link = get_object_or_404(TaskLink, pk=link_pk, task__pk=pk,
+                             task__subject__owner=request.user)
+    link.delete()
+    messages.success(request, 'Link removed.')
+    return redirect('planner:task_detail', pk=pk)
+
+
+# ---------------------------------------------------------------- study assistant
+
+@login_required
+@require_POST
+def task_assistant(request, pk):
+    task = get_object_or_404(Task, pk=pk, subject__owner=request.user)
+
+    def fail(message, status=400):
+        return JsonResponse({'ok': False, 'error': message}, status=status)
+
+    if not assistant.is_configured():
+        return fail('The study assistant is not set up on this server.', 503)
+
+    mode = request.POST.get('mode', '')
+    if mode not in assistant.MODES:
+        return fail('Choose what you want the assistant to do.')
+
+    question = request.POST.get('question', '').strip()
+    if len(question) > assistant.MAX_QUESTION_CHARS:
+        return fail(f'The question is too long (max {assistant.MAX_QUESTION_CHARS} characters).')
+    if mode == 'ask' and not question:
+        return fail('Type your question first.')
+
+    upload = request.FILES.get('file')
+    if upload is None and mode in assistant.FILE_REQUIRED:
+        return fail('Attach a file first (PDF, DOCX, TXT or MD).')
+
+    text, truncated, filename = '', False, ''
+    try:
+        if upload is not None:
+            text, truncated = assistant.extract_text(upload)
+            filename = upload.name.replace('\\', '/').split('/')[-1]
+        assistant.use_quota(request.user.pk)
+    except assistant.AssistantError as exc:
+        return fail(exc.message, exc.status)
+
+    try:
+        result = assistant.run(mode, text=text, question=question, task_title=task.title)
+    except assistant.AssistantError as exc:
+        assistant.refund_quota(request.user.pk)
+        return fail(exc.message, exc.status)
+
+    result.update(ok=True, truncated=truncated, filename=filename)
+    return JsonResponse(result)

@@ -169,6 +169,28 @@
     .nav a:hover { color: var(--text); }
     .nav a[aria-current="page"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--lamp); border-radius: 0; }
 
+    /* Account menu: the avatar opens Settings and Log out */
+    .account { position: relative; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0;
+      background: var(--lamp); color: var(--lamp-ink);
+      font-family: var(--font-display); font-weight: 600; font-size: 1rem; line-height: 1;
+      transition: box-shadow .15s;
+    }
+    .avatar:hover, .avatar[aria-expanded="true"] { box-shadow: 0 0 0 4px var(--lamp-glow); }
+    .account-menu {
+      position: absolute; right: 0; top: calc(100% + 10px); z-index: 30; min-width: 200px; padding: 6px;
+      background: var(--deep); border: 1px solid var(--line-strong); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+    }
+    .account-name { padding: 8px 12px 10px; margin: 0 0 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .account-menu a, .account-menu button {
+      display: block; width: 100%; min-height: 40px; padding: 9px 12px; border: 0; border-radius: 8px;
+      background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer;
+    }
+    .account-menu a:hover, .account-menu button:hover, .account-menu a:focus-visible, .account-menu button:focus-visible { background: var(--panel); outline: none; }
+    .account-menu a[aria-current="page"] { color: var(--lamp-text); }
+    .account-menu form { margin: 0; }
     .top-right { margin-left: auto; display: flex; align-items: center; gap: 20px; color: var(--muted); }
     .theme-toggle { width: 40px; height: 40px; }
     .theme-toggle .i-sun, .theme-toggle .i-moon { display: none; }
@@ -345,7 +367,7 @@
     label, .label { font-weight: 550; font-size: .9375rem; }
     .opt, .note { color: var(--muted); font-weight: 400; font-size: .875rem; }
 
-    input[type="text"], input[type="password"], input[type="search"], input[type="date"],
+    input[type="text"], input[type="password"], input[type="search"], input[type="date"], input[type="number"], input[type="url"],
     select, textarea {
       width: 100%; min-height: 48px; padding: 12px 14px;
       border-radius: 10px; border: 1px solid var(--line-strong);
@@ -422,7 +444,6 @@
     @media (max-width: 640px) {
       .top-in { flex-wrap: wrap; gap: 4px 16px; padding-top: 14px; padding-bottom: 6px; }
       .nav { order: 3; width: 100%; margin-left: -12px; }
-      .who { display: none; }
       .page { padding-top: 36px; }
     }
   </style>
@@ -473,11 +494,17 @@
       <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch colour theme">
         <svg class="icon i-sun"><use href="#i-sun"/></svg><svg class="icon i-moon"><use href="#i-moon"/></svg>
       </button>
-      <span class="who">{{ user.username }}</span>
-      <form method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        <button class="link-btn" type="submit">Log out</button>
-      </form>
+      <div class="account" id="account">
+        <button type="button" class="avatar" id="accountBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu for {{ user.username }}">{{ user.username|slice:":1"|upper }}</button>
+        <div class="account-menu" id="accountMenu" role="menu" hidden>
+          <p class="account-name">{{ user.username }}</p>
+          <a role="menuitem" href="{% url 'accounts:settings' %}" {% if url_name == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" role="menuitem">Log out</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -727,6 +754,33 @@
         if (n.late) row.classList.add('is-late');
       }
     });
+
+    /* ----- account menu ----- */
+    (function () {
+      var wrap = document.getElementById('account');
+      if (!wrap) return;
+      var btn = document.getElementById('accountBtn');
+      var menu = document.getElementById('accountMenu');
+      function setOpen(open, focusBtn) {
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) { var first = menu.querySelector('a, button'); if (first) first.focus(); }
+        else if (focusBtn) btn.focus();
+      }
+      btn.addEventListener('click', function () { setOpen(menu.hidden); });
+      document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target)) setOpen(false); });
+      document.addEventListener('keydown', function (e) {
+        if (menu.hidden) return;
+        if (e.key === 'Escape') { setOpen(false, true); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          var items = Array.prototype.slice.call(menu.querySelectorAll('a, button'));
+          var i = items.indexOf(document.activeElement);
+          i = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+          items[i].focus();
+        }
+      });
+    })();
 
     /* ----- theme toggle ----- */
     document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
