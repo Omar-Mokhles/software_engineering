@@ -1,5 +1,5 @@
 from django import forms
-from .models import Subject, Task
+from .models import Subject, Task, TaskLink
 
 class SubjectForm(forms.ModelForm):
     class Meta:
@@ -26,4 +26,10 @@ class TaskForm(forms.ModelForm):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         if user is not None:
-            self.fields['subject'].queryset = Subject.objects.filter(owner=user)    
+            self.fields['subject'].queryset = Subject.objects.filter(owner=user)
+
+
+class TaskLinkForm(forms.ModelForm):
+    class Meta:
+        model = TaskLink
+        fields = ['url', 'title']
