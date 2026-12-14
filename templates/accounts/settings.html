@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+
+<style>
+  .settings { max-width: 560px; }
+  .settings section { padding-bottom: 48px; }
+  .settings section + section { padding-top: 40px; border-top: 1px solid var(--line); }
+  .settings h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; margin-bottom: 24px; }
+  .num-row { display: flex; align-items: center; gap: 12px; }
+  .num-row input { width: 110px; }
+  .num-row span { color: var(--muted); }
+</style>
+
+<div class="head">
+  <div>
+    <h1>Settings</h1>
+    <p>Set up how Taskat works for you.</p>
+  </div>
+</div>
+
+<div class="settings">
+
+  <section aria-labelledby="prefsTitle">
+    <h2 id="prefsTitle">Study</h2>
+    <form method="post">
+      {% csrf_token %}
+
+      {% for error in prefs_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+
+      <div class="field {% if prefs_form.focus_minutes.errors %}has-error{% endif %}">
+        <div class="label-row"><label for="focus_minutes">Focus session length</label></div>
+        <div class="num-row">
+          <input type="number" id="focus_minutes" name="focus_minutes" min="5" max="120" step="1"
+                value="{{ prefs_form.focus_minutes.value|default:'25' }}" required>
+          <span>minutes</span>
+        </div>
+        <p class="field-help">Used as the starting length of the timer on a task. Between 5 and 120.</p>
+        {% for error in prefs_form.focus_minutes.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+
+      <div class="field {% if prefs_form.week_start.errors %}has-error{% endif %}">
+        <div class="label-row"><label for="week_start">Week starts on</label></div>
+        <select id="week_start" name="week_start">
+          {% for value, label in prefs_form.fields.week_start.choices %}
+            <option value="{{ value }}" {% if prefs_form.week_start.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p class="field-help">Sets the week shown on the Today page and what counts as "This week".</p>
+        {% for error in prefs_form.week_start.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+
+      <button type="submit" name="save_preferences" value="1" class="btn btn-primary">Save preferences</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="pwTitle">
+    <h2 id="pwTitle">Password</h2>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+
+      {% for error in password_form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+
+      <div class="field {% if password_form.old_password.errors %}has-error{% endif %}">
+        <div class="label-row"><label for="old_password">Current password</label></div>
+        <input type="password" id="old_password" name="old_password" autocomplete="current-password" required>
+        {% for error in password_form.old_password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+
+      <div class="field {% if password_form.new_password1.errors %}has-error{% endif %}">
+        <div class="label-row"><label for="new_password1">New password</label></div>
+        <input type="password" id="new_password1" name="new_password1" autocomplete="new-password" required>
+        <p class="field-help">At least 8 characters, and not only numbers.</p>
+        {% for error in password_form.new_password1.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+
+      <div class="field {% if password_form.new_password2.errors %}has-error{% endif %}">
+        <div class="label-row"><label for="new_password2">Repeat new password</label></div>
+        <input type="password" id="new_password2" name="new_password2" autocomplete="new-password" required>
+        {% for error in password_form.new_password2.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+
+      <button type="submit" name="change_password" value="1" class="btn btn-primary">Change password</button>
+    </form>
+  </section>
+
+</div>
+
+{% endblock %}
