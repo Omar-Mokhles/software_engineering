@@ -1,3 +1,16 @@
+# Secrets: never commit real values (use .env.example as the template)
 .env
+
+# Python
 __pycache__/
 *.py[cod]
+
+# Virtual environments: every developer creates their own
+venv/
+.venv/
+env/
+
+# Local databases and editor files
+*.sqlite3
+.vscode/
+.idea/
