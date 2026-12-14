@@ -37,9 +37,6 @@
   }
   .lengths button:hover { color: var(--text); }
   .lengths button[aria-pressed="true"] { color: var(--text); border-color: var(--line-strong); }
-  .custom-len { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
-  .custom-len input { width: 88px; min-height: 40px; padding: 6px 12px; border-radius: 999px; text-align: center; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .focus-hint { color: var(--muted); font-size: .9375rem; margin-top: 12px; }
 
   .timer {
@@ -59,45 +56,6 @@
   }
   body.focusing .description { opacity: .6; transition: opacity .6s; }
   body.focusing .top:hover, body.focusing .top:focus-within { opacity: 1; }
-
-  .section-title { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; letter-spacing: -.02em; margin-bottom: 16px; }
-  .assist { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
-
-    /* ---------- Study assistant ---------- */
-  .modes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px; }
-  .modes button {
-    min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px;
-    background: none; color: var(--muted); transition: color .15s, border-color .15s;
-  }
-  .modes button:hover { color: var(--text); }
-  .modes button[aria-pressed="true"] { color: var(--text); border-color: var(--line-strong); }
-  .assist .field { margin-bottom: 20px; }
-  .assist input[type="file"] { width: 100%; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--deep); color: var(--muted); }
-  .assist textarea { min-height: 96px; }
-  .assist-status { margin-top: 16px; color: var(--muted); min-height: 1.5em; }
-  .assist-status.error { color: var(--coral); }
-  .assist-off { color: var(--muted); margin-bottom: 20px; }
-  .answer { margin-top: 28px; max-width: 62ch; line-height: 1.7; overflow-wrap: anywhere; }
-  .answer h3 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; margin: 20px 0 6px; }
-  .answer p { margin: 0 0 12px; }
-  .answer ul { margin: 0 0 12px; padding-left: 22px; }
-  .answer code { font-size: .9em; padding: 1px 5px; border-radius: 5px; background: var(--deep); }
-  .answer-meta { margin-top: 20px; color: var(--muted); font-size: .875rem; }
-  .q { margin-top: 28px; }
-  .q-text { font-weight: 550; margin-bottom: 12px; overflow-wrap: anywhere; }
-  .q-opts { display: grid; gap: 8px; }
-  .q-opt { text-align: left; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: none; color: var(--text); transition: border-color .15s, background .15s; }
-  .q-opt:hover:not(:disabled) { border-color: var(--lamp); }
-  .q-opt:disabled { cursor: default; }
-  .q-opt.right { border-color: var(--sage); background: color-mix(in srgb, var(--sage) 14%, transparent); }
-  .q-opt.wrong { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 12%, transparent); }
-  .q-why { margin-top: 10px; color: var(--muted); font-size: .9375rem; }
-  .score { margin-top: 28px; display: flex; align-items: center; gap: 16px; }
-  .kw { margin: 24px 0 0; display: grid; gap: 14px; }
-  .kw dt { font-weight: 600; }
-  .kw dd { margin: 2px 0 0; color: var(--muted); }
-
-  body.focusing .assist { opacity: .14; transition: opacity .6s; }
 
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
   .facts dt { color: var(--muted); font-size: .9375rem; margin-bottom: 2px; }
@@ -145,26 +103,22 @@
   {% endif %}
 
   {# Focus timer: only for tasks that are still open #}
-  <section class="focus" id="focus" data-default="{{ focus_minutes }}" aria-label="Focus timer" {% if task.status != 'pending' and task.status != 'in_progress' %}hidden{% endif %}>
+  <section class="focus" id="focus" aria-label="Focus timer" {% if task.status != 'pending' and task.status != 'in_progress' %}hidden{% endif %}>
 
     <div class="focus-idle-wrap" id="focusIdle">
       <div class="focus-idle">
         <button type="button" class="btn btn-primary" id="focusStart">Start focus</button>
         <div class="lengths" role="group" aria-label="Session length in minutes">
-          {% for m in focus_options %}
-          <button type="button" data-min="{{ m }}" aria-pressed="{% if m == focus_minutes %}true{% else %}false{% endif %}">{{ m }}</button>
-          {% endfor %}
+          <button type="button" data-min="15" aria-pressed="false">15</button>
+          <button type="button" data-min="25" aria-pressed="true">25</button>
+          <button type="button" data-min="45" aria-pressed="false">45</button>
         </div>
-        <label class="custom-len"><span class="sr">Custom length in minutes</span>
-          <input type="number" id="focusCustom" min="1" max="300" step="1" inputmode="numeric" placeholder="Other" aria-label="Custom length in minutes">
-          <span>min</span>
-        </label>
       </div>
       <p class="focus-hint">Minutes of quiet work on this task. The rest of the page steps back while the timer runs.</p>
     </div>
 
     <div id="focusRun" hidden>
-      <p class="timer" id="timer" role="timer" aria-live="off">{{ focus_minutes|stringformat:"02d" }}:00</p>
+      <p class="timer" id="timer" role="timer" aria-live="off">25:00</p>
       <div class="focus-bar" aria-hidden="true"><div id="focusBar"></div></div>
       <div class="focus-actions">
         <button type="button" class="btn" id="focusPause">Pause</button>
@@ -182,39 +136,6 @@
       </div>
     </div>
 
-  </section>
-
-  {# Study assistant #}
-  <section class="assist" id="assist" aria-labelledby="assistTitle"
-           data-url="{% url 'planner:task_assistant' task.pk %}" data-max-mb="{{ assistant_max_mb }}">
-    <h2 class="section-title" id="assistTitle">Study assistant</h2>
-
-    {% if not assistant_ready %}
-      <p class="assist-off">The assistant needs a key to answer. Add <code>GEMINI_API_KEY</code> to the <code>.env</code> file, then restart the server.</p>
-    {% endif %}
-    <form id="assistForm" novalidate>
-      <div class="modes" role="group" aria-label="What should the assistant do">
-        <button type="button" data-mode="summarize" aria-pressed="true">Summarize</button>
-        <button type="button" data-mode="explain" aria-pressed="false">Explain</button>
-        <button type="button" data-mode="quiz" aria-pressed="false">Quiz me</button>
-        <button type="button" data-mode="keywords" aria-pressed="false">Keywords</button>
-        <button type="button" data-mode="ask" aria-pressed="false">Ask</button>
-      </div>
-
-      <div class="field">
-        <div class="label-row"><label for="assistFile" id="fileLabel">Study file</label><span class="note">PDF, DOCX, TXT or MD from your device, up to {{ assistant_max_mb }} MB</span></div>
-        <input type="file" id="assistFile" accept=".pdf,.docx,.txt,.md">
-      </div>
-
-      <div class="field" id="questionField" hidden>
-        <div class="label-row"><label for="assistQuestion" id="questionLabel">Question</label></div>
-        <textarea id="assistQuestion" maxlength="1000" placeholder="What do you want to know?"></textarea>
-      </div>
-
-      <button type="submit" class="btn btn-primary" id="assistRun" {% if not assistant_ready %}disabled{% endif %}>Summarize</button>
-      <p class="assist-status" id="assistStatus" role="status" aria-live="polite"></p>
-    </form>
-    <div id="assistResult"></div>
   </section>
 
   <dl class="facts">
@@ -289,7 +210,7 @@
     var KEY = 'taskat-focus';
     var taskId = card.dataset.taskId;
     var baseTitle = document.title;
-    var minutes = parseInt(document.getElementById('focus').dataset.default, 10) || 25;   // set in Settings
+    var minutes = 25;
     var run = null;               // { total, endsAt | null, remaining | null }
     var tick = null;
     var audio = null;
@@ -386,24 +307,23 @@
       save(); paint();
     });
 
-    var custom = document.getElementById('focusCustom');
-    custom.addEventListener('input', function () {
-      var v = parseInt(custom.value, 10);
-      if (v >= 1 && v <= 300) {
-        minutes = v;
-        document.querySelectorAll('.lengths button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
-      }
-    });
-    custom.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (minutes) begin(); } });
-
     document.querySelectorAll('.lengths button').forEach(function (b) {
       b.addEventListener('click', function () {
-        custom.value = '';
         minutes = parseInt(b.dataset.min, 10);
         document.querySelectorAll('.lengths button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
         document.getElementById('focusStart').textContent = 'Start focus';
+        try { localStorage.setItem('taskat-focus-min', String(minutes)); } catch (e) {}
       });
     });
+
+    // Remember the last session length
+    try {
+      var m = parseInt(localStorage.getItem('taskat-focus-min'), 10);
+      if ([15, 25, 45].indexOf(m) !== -1) {
+        minutes = m;
+        document.querySelectorAll('.lengths button').forEach(function (x) { x.setAttribute('aria-pressed', String(parseInt(x.dataset.min, 10) === m)); });
+      }
+    } catch (e) {}
 
     // A session survives a page reload
     try {
@@ -422,182 +342,6 @@
 
     document.addEventListener('taskat:change', function (e) { if (e.detail.el === card) refresh(); });
     refresh();
-
-    /* ----- study assistant ----- */
-    var assist = document.getElementById('assist');
-    var form = document.getElementById('assistForm');
-    if (!form) return;
-
-    var RUN_LABEL = { summarize: 'Summarize', explain: 'Explain', quiz: 'Make a quiz', keywords: 'Find keywords', ask: 'Ask' };
-    var mode = 'summarize';
-    var busy = false;
-    var fileInput = document.getElementById('assistFile');
-    var qField = document.getElementById('questionField');
-    var qInput = document.getElementById('assistQuestion');
-    var runBtn = document.getElementById('assistRun');
-    var statusEl = document.getElementById('assistStatus');
-    var resultEl = document.getElementById('assistResult');
-    var maxBytes = parseInt(assist.dataset.maxMb, 10) * 1024 * 1024;
-
-    function setStatus(text, isError) {
-      statusEl.textContent = text || '';
-      statusEl.classList.toggle('error', !!isError);
-    }
-
-    function setMode(m) {
-      mode = m;
-      form.querySelectorAll('.modes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-      qField.hidden = m !== 'ask';
-      document.getElementById('fileLabel').textContent = m === 'ask' ? 'Study file (optional)' : 'Study file';
-      runBtn.textContent = RUN_LABEL[m];
-      setStatus('');
-    }
-    form.querySelectorAll('.modes button').forEach(function (b) {
-      b.addEventListener('click', function () { setMode(b.dataset.mode); });
-    });
-
-    /* Safe rendering: everything goes in with textContent, never innerHTML */
-    function inline(parent, text) {
-      text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (part) {
-        if (!part) return;
-        var node;
-        if (part.length > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
-          node = document.createElement('strong'); node.textContent = part.slice(2, -2);
-        } else if (part.length > 2 && part[0] === '`' && part.slice(-1) === '`') {
-          node = document.createElement('code'); node.textContent = part.slice(1, -1);
-        } else {
-          node = document.createTextNode(part);
-        }
-        parent.appendChild(node);
-      });
-    }
-    function renderMarkdown(text) {
-      var box = document.createElement('div');
-      box.className = 'answer';
-      var list = null, para = null;
-      function endBlocks() { list = null; para = null; }
-      text.split('\n').forEach(function (line) {
-        var trimmed = line.trim();
-        var m;
-        if (!trimmed) { endBlocks(); return; }
-        if ((m = trimmed.match(/^#{1,4}\s+(.*)$/))) {
-          endBlocks();
-          var h = document.createElement('h3'); inline(h, m[1]); box.appendChild(h);
-        } else if ((m = trimmed.match(/^[-*\u2022]\s+(.*)$/)) || (m = trimmed.match(/^\d+[.)]\s+(.*)$/))) {
-          para = null;
-          if (!list) { list = document.createElement('ul'); box.appendChild(list); }
-          var li = document.createElement('li'); inline(li, m[1]); list.appendChild(li);
-        } else {
-          list = null;
-          if (!para) { para = document.createElement('p'); box.appendChild(para); }
-          else para.appendChild(document.createElement('br'));
-          inline(para, trimmed);
-        }
-      });
-      return box;
-    }
-
-    function renderQuiz(questions) {
-      var box = document.createElement('div');
-      var answered = 0, correct = 0;
-      var score = document.createElement('div'); score.className = 'score';
-      var scoreText = document.createElement('span');
-      var again = document.createElement('button'); again.type = 'button'; again.className = 'btn'; again.textContent = 'Try again'; again.hidden = true;
-      score.appendChild(scoreText); score.appendChild(again);
-
-      function updateScore() {
-        scoreText.textContent = answered === questions.length
-          ? 'Score: ' + correct + ' of ' + questions.length
-          : 'Answered ' + answered + ' of ' + questions.length;
-        again.hidden = answered !== questions.length;
-      }
-
-      questions.forEach(function (q, qi) {
-        var wrap = document.createElement('div'); wrap.className = 'q';
-        var text = document.createElement('p'); text.className = 'q-text'; text.textContent = (qi + 1) + '. ' + q.question;
-        var opts = document.createElement('div'); opts.className = 'q-opts';
-        var why = document.createElement('p'); why.className = 'q-why'; why.hidden = true;
-        var buttons = q.options.map(function (label, oi) {
-          var b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = label;
-          b.addEventListener('click', function () {
-            buttons.forEach(function (x, xi) { x.disabled = true; if (xi === q.answer_index) x.classList.add('right'); });
-            answered += 1;
-            if (oi === q.answer_index) correct += 1; else b.classList.add('wrong');
-            if (q.explanation) { why.textContent = q.explanation; why.hidden = false; }
-            updateScore();
-          });
-          opts.appendChild(b);
-          return b;
-        });
-        wrap.appendChild(text); wrap.appendChild(opts); wrap.appendChild(why);
-        box.appendChild(wrap);
-      });
-      box.appendChild(score);
-      again.addEventListener('click', function () { resultEl.replaceChildren(renderQuiz(questions)); });
-      updateScore();
-      return box;
-    }
-
-    function renderKeywords(items) {
-      var dl = document.createElement('dl'); dl.className = 'kw';
-      items.forEach(function (k) {
-        var wrap = document.createElement('div');
-        var dt = document.createElement('dt'); dt.textContent = k.term;
-        var dd = document.createElement('dd'); dd.textContent = k.meaning;
-        wrap.appendChild(dt); if (k.meaning) wrap.appendChild(dd); dl.appendChild(wrap);
-      });
-      return dl;
-    }
-
-    function busyState(on) {
-      busy = on;
-      runBtn.disabled = on;
-      runBtn.textContent = on ? 'Working...' : RUN_LABEL[mode];
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (busy) return;
-      var file = fileInput.files[0];
-      var question = qInput.value.trim();
-
-      if (mode !== 'ask' && !file) { setStatus('Attach a file first.', true); return; }
-      if (mode === 'ask' && !question) { setStatus('Type your question first.', true); qInput.focus(); return; }
-      if (file && file.size > maxBytes) { setStatus('This file is too large. The limit is ' + assist.dataset.maxMb + ' MB.', true); return; }
-
-      var data = new FormData();
-      data.append('mode', mode);
-      if (file) data.append('file', file);
-      if (mode === 'ask') data.append('question', question);
-
-      busyState(true);
-      setStatus(file ? 'Reading your file and thinking. This can take up to a minute.' : 'Thinking...');
-      resultEl.replaceChildren();
-
-      fetch(assist.dataset.url, {
-        method: 'POST', body: data, credentials: 'same-origin',
-        headers: { 'X-CSRFToken': Taskat.csrf(), 'X-Requested-With': 'XMLHttpRequest' }
-      }).then(function (res) {
-        return res.json().catch(function () { return { ok: false, error: 'Something went wrong. Try again.' }; });
-      }).then(function (r) {
-        busyState(false);
-        if (!r.ok) { setStatus(r.error || 'Something went wrong. Try again.', true); return; }
-        setStatus('');
-        var out = document.createElement('div');
-        if (r.quiz) out.appendChild(renderQuiz(r.quiz));
-        else if (r.keywords) out.appendChild(renderKeywords(r.keywords));
-        else out.appendChild(renderMarkdown(r.text || ''));
-        if (r.truncated) {
-          var note = document.createElement('p'); note.className = 'answer-meta';
-          note.textContent = 'The file was long, so only the first part was used.';
-          out.appendChild(note);
-        }
-        resultEl.replaceChildren(out);
-      }).catch(function () {
-        busyState(false);
-        setStatus('Could not reach the server. Check your connection and try again.', true);
-      });
-    });
   })();
 </script>
 {% endblock %}
