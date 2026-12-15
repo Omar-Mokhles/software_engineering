@@ -11,11 +11,12 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import UserSettings
 from . import assistant
-from .models import Subject, Task, TaskLink
+from .models import AssistantResult, Subject, Task, TaskLink
 from .forms import SubjectForm, TaskForm, TaskLinkForm
 
 
 MAX_LINKS_PER_TASK = 20
+MAX_SAVED_RESULTS_PER_TASK = 30
 
 
 def _is_ajax(request):
@@ -166,6 +167,7 @@ def task_detail(request, pk):
         'task': task,
         'focus_minutes': prefs.focus_minutes,
         'focus_options': sorted({15, 25, 45, prefs.focus_minutes}),
+        'saved_results': [r.as_dict() for r in task.ai_results.all()],
         'assistant_ready': assistant.is_configured(),
         'assistant_max_mb': assistant.MAX_FILE_BYTES // (1024 * 1024),
     })
@@ -308,5 +310,24 @@ def task_assistant(request, pk):
         assistant.refund_quota(request.user.pk)
         return fail(exc.message, exc.status)
 
-    result.update(ok=True, truncated=truncated, filename=filename)
-    return JsonResponse(result)
+    content = {key: result[key] for key in ('text', 'quiz', 'keywords') if key in result}
+    saved = AssistantResult.objects.create(
+        task=task, mode=mode, filename=filename,
+        question=question if mode == 'ask' else '',
+        content=content, truncated=truncated,
+    )
+    # Keep the newest results only, so one task cannot grow without limit
+    extra = list(task.ai_results.values_list('pk', flat=True)[MAX_SAVED_RESULTS_PER_TASK:])
+    if extra:
+        AssistantResult.objects.filter(pk__in=extra).delete()
+
+    return JsonResponse({'ok': True, **saved.as_dict()})
+
+
+@login_required
+@require_POST
+def task_ai_result_delete(request, pk, result_pk):
+    result = get_object_or_404(AssistantResult, pk=result_pk, task__pk=pk,
+                               task__subject__owner=request.user)
+    result.delete()
+    return JsonResponse({'ok': True})

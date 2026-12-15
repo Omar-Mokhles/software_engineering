@@ -77,11 +77,41 @@
   .assist-status { margin-top: 16px; color: var(--muted); min-height: 1.5em; }
   .assist-status.error { color: var(--coral); }
   .assist-off { color: var(--muted); margin-bottom: 20px; }
-  .answer { margin-top: 28px; max-width: 62ch; line-height: 1.7; overflow-wrap: anywhere; }
+  .assist-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 8px; }
+  .assist-head .section-title { margin: 0; }
+  .assist-head .btn { margin-left: auto; }
+  .assist-hint { color: var(--muted); max-width: 52ch; margin-bottom: 20px; }
+  .assist-panel { margin-top: 24px; padding: 24px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--deep); }
+  .assist-panel[hidden] { display: none; }
+  .result-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 32px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .result-head strong { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; }
+  .result-head span { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+  .saved { margin-top: 40px; }
+  .saved[hidden] { display: none; }
+  .saved h3 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+  .saved-list { list-style: none; margin: 0; padding: 0; }
+  .saved-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  .saved-open { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; padding: 12px 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .saved-open .s-title { font-weight: 550; }
+  .saved-open .s-sub { color: var(--muted); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saved-open:hover .s-title { color: var(--lamp-text); }
+  .saved-item.is-open .s-title { color: var(--lamp-text); }
+  .saved-del { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+  .saved-del:hover { color: var(--coral); }
+  .saved-del.confirm { color: var(--coral); }
+  .answer { margin-top: 28px; max-width: 72ch; line-height: 1.7; overflow-wrap: anywhere; }
   .answer h3 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; margin: 20px 0 6px; }
   .answer p { margin: 0 0 12px; }
-  .answer ul { margin: 0 0 12px; padding-left: 22px; }
+  .answer ul, .answer ol { margin: 0 0 12px; padding-left: 22px; }
+  .answer code, .answer pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
   .answer code { font-size: .9em; padding: 1px 5px; border-radius: 5px; background: var(--deep); }
+  .answer em { padding-right: .1em; }
+  .code-block { margin: 4px 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--deep); overflow: hidden; }
+  .code-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
+  .code-copy { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+  .code-copy:hover { color: var(--text); }
+  .answer pre { margin: 0; padding: 14px 16px; overflow-x: auto; line-height: 1.55; font-size: .9rem; tab-size: 4; }
+  .answer pre code { padding: 0; background: none; font-size: inherit; overflow-wrap: normal; white-space: pre; }
   .answer-meta { margin-top: 20px; color: var(--muted); font-size: .875rem; }
   .q { margin-top: 28px; }
   .q-text { font-weight: 550; margin-bottom: 12px; overflow-wrap: anywhere; }
@@ -114,12 +144,12 @@
 <a class="back" href="{% url 'planner:task_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Tasks</a>
 
 <article class="detail" id="taskCard"
-         data-status="{{ task.status }}"
-         data-due="{{ task.due_date|date:'Y-m-d' }}"
-         data-title="{{ task.title }}"
-         data-task-id="{{ task.pk }}"
-         data-status-url="{% url 'planner:task_set_status' task.pk %}"
-         data-delete-url="{% url 'planner:task_delete' task.pk %}">
+        data-status="{{ task.status }}"
+        data-due="{{ task.due_date|date:'Y-m-d' }}"
+        data-title="{{ task.title }}"
+        data-task-id="{{ task.pk }}"
+        data-status-url="{% url 'planner:task_set_status' task.pk %}"
+        data-delete-url="{% url 'planner:task_delete' task.pk %}">
 
   <a class="subject-link" href="{% url 'planner:subject_detail' task.subject.pk %}">
     <span class="dot" style="background: {{ task.subject.color }}"></span>{{ task.subject.name }}
@@ -186,35 +216,50 @@
 
   {# Study assistant #}
   <section class="assist" id="assist" aria-labelledby="assistTitle"
-           data-url="{% url 'planner:task_assistant' task.pk %}" data-max-mb="{{ assistant_max_mb }}">
-    <h2 class="section-title" id="assistTitle">Study assistant</h2>
+          data-url="{% url 'planner:task_assistant' task.pk %}"
+          data-delete-url="{% url 'planner:task_ai_result_delete' task.pk 0 %}"
+          data-max-mb="{{ assistant_max_mb }}">
+    <div class="assist-head">
+      <h2 class="section-title" id="assistTitle">Study assistant</h2>
+      <button type="button" class="btn btn-primary" id="assistToggle" aria-expanded="false" aria-controls="assistPanel">Start AI mode</button>
+    </div>
+    <p class="assist-hint">Summarize, explain, quiz yourself or ask about a file from your device. Every answer is saved on this task.</p>
 
-    {% if not assistant_ready %}
-      <p class="assist-off">The assistant needs a key to answer. Add <code>GEMINI_API_KEY</code> to the <code>.env</code> file, then restart the server.</p>
-    {% endif %}
-    <form id="assistForm" novalidate>
-      <div class="modes" role="group" aria-label="What should the assistant do">
-        <button type="button" data-mode="summarize" aria-pressed="true">Summarize</button>
-        <button type="button" data-mode="explain" aria-pressed="false">Explain</button>
-        <button type="button" data-mode="quiz" aria-pressed="false">Quiz me</button>
-        <button type="button" data-mode="keywords" aria-pressed="false">Keywords</button>
-        <button type="button" data-mode="ask" aria-pressed="false">Ask</button>
-      </div>
+    <div class="assist-panel" id="assistPanel" hidden>
+      {% if not assistant_ready %}
+        <p class="assist-off">The assistant needs a key to answer. Add <code>GEMINI_API_KEY</code> to the <code>.env</code> file, then restart the server.</p>
+      {% endif %}
+      <form id="assistForm" novalidate>
+        <div class="modes" role="group" aria-label="What should the assistant do">
+          <button type="button" data-mode="summarize" aria-pressed="true">Summarize</button>
+          <button type="button" data-mode="explain" aria-pressed="false">Explain</button>
+          <button type="button" data-mode="quiz" aria-pressed="false">Quiz me</button>
+          <button type="button" data-mode="keywords" aria-pressed="false">Keywords</button>
+          <button type="button" data-mode="ask" aria-pressed="false">Ask</button>
+        </div>
 
-      <div class="field">
-        <div class="label-row"><label for="assistFile" id="fileLabel">Study file</label><span class="note">PDF, DOCX, TXT or MD from your device, up to {{ assistant_max_mb }} MB</span></div>
-        <input type="file" id="assistFile" accept=".pdf,.docx,.txt,.md">
-      </div>
+        <div class="field">
+          <div class="label-row"><label for="assistFile" id="fileLabel">Study file</label><span class="note">PDF, DOCX, TXT or MD from your device, up to {{ assistant_max_mb }} MB</span></div>
+          <input type="file" id="assistFile" accept=".pdf,.docx,.txt,.md">
+        </div>
 
-      <div class="field" id="questionField" hidden>
-        <div class="label-row"><label for="assistQuestion" id="questionLabel">Question</label></div>
-        <textarea id="assistQuestion" maxlength="1000" placeholder="What do you want to know?"></textarea>
-      </div>
+        <div class="field" id="questionField" hidden>
+          <div class="label-row"><label for="assistQuestion" id="questionLabel">Question</label></div>
+          <textarea id="assistQuestion" maxlength="1000" placeholder="What do you want to know?"></textarea>
+        </div>
 
-      <button type="submit" class="btn btn-primary" id="assistRun" {% if not assistant_ready %}disabled{% endif %}>Summarize</button>
-      <p class="assist-status" id="assistStatus" role="status" aria-live="polite"></p>
-    </form>
-    <div id="assistResult"></div>
+        <button type="submit" class="btn btn-primary" id="assistRun" {% if not assistant_ready %}disabled{% endif %}>Summarize</button>
+        <p class="assist-status" id="assistStatus" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div id="assistResult" aria-live="polite"></div>
+
+    <div class="saved" id="savedBox" hidden>
+      <h3>Saved on this task <span id="savedCount"></span></h3>
+      <ul class="saved-list" id="savedList"></ul>
+    </div>
+    {{ saved_results|json_script:"savedResults" }}
   </section>
 
   <dl class="facts">
@@ -458,42 +503,76 @@
 
     /* Safe rendering: everything goes in with textContent, never innerHTML */
     function inline(parent, text) {
-      text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (part) {
+      // **bold** (may contain `code`), `code`, *italic*
+      text.split(/(\*\*[^*]+\*\*|`[^`]+`|(?<![\w*])\*[^*\s](?:[^*]*[^*\s])?\*(?![\w*]))/).forEach(function (part) {
         if (!part) return;
         var node;
         if (part.length > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
-          node = document.createElement('strong'); node.textContent = part.slice(2, -2);
+          node = document.createElement('strong'); inline(node, part.slice(2, -2));
         } else if (part.length > 2 && part[0] === '`' && part.slice(-1) === '`') {
           node = document.createElement('code'); node.textContent = part.slice(1, -1);
+        } else if (part.length > 2 && part[0] === '*' && part.slice(-1) === '*' && part[1] !== '*') {
+          node = document.createElement('em'); inline(node, part.slice(1, -1));
         } else {
           node = document.createTextNode(part);
         }
         parent.appendChild(node);
       });
     }
+
+    function codeBlock(lines, lang) {
+      var wrap = document.createElement('div'); wrap.className = 'code-block';
+      var bar = document.createElement('div'); bar.className = 'code-bar';
+      var label = document.createElement('span'); label.textContent = lang || 'code';
+      var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'code-copy'; copy.textContent = 'Copy';
+      var pre = document.createElement('pre'); var code = document.createElement('code');
+      var source = lines.join('\n').replace(/\s+$/, '');
+      code.textContent = source; pre.appendChild(code);
+      copy.addEventListener('click', function () {
+        var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(source).then(done, function () {});
+      });
+      bar.appendChild(label); bar.appendChild(copy);
+      wrap.appendChild(bar); wrap.appendChild(pre);
+      return wrap;
+    }
+
     function renderMarkdown(text) {
       var box = document.createElement('div');
       box.className = 'answer';
-      var list = null, para = null;
-      function endBlocks() { list = null; para = null; }
+      var list = null, listType = '', para = null;
+      var fence = null;                      // { lang, lines } while inside a ``` block
+      function endBlocks() { list = null; listType = ''; para = null; }
+      function addItem(type, content) {
+        para = null;
+        if (!list || listType !== type) { list = document.createElement(type); listType = type; box.appendChild(list); }
+        var li = document.createElement('li'); inline(li, content); list.appendChild(li);
+      }
       text.split('\n').forEach(function (line) {
         var trimmed = line.trim();
         var m;
+        if (fence) {
+          if (/^```\s*$/.test(trimmed)) { box.appendChild(codeBlock(fence.lines, fence.lang)); fence = null; }
+          else fence.lines.push(line);
+          return;
+        }
+        if ((m = trimmed.match(/^```\s*([\w#+.-]*)\s*$/))) { endBlocks(); fence = { lang: m[1], lines: [] }; return; }
         if (!trimmed) { endBlocks(); return; }
         if ((m = trimmed.match(/^#{1,4}\s+(.*)$/))) {
           endBlocks();
           var h = document.createElement('h3'); inline(h, m[1]); box.appendChild(h);
-        } else if ((m = trimmed.match(/^[-*\u2022]\s+(.*)$/)) || (m = trimmed.match(/^\d+[.)]\s+(.*)$/))) {
-          para = null;
-          if (!list) { list = document.createElement('ul'); box.appendChild(list); }
-          var li = document.createElement('li'); inline(li, m[1]); list.appendChild(li);
+        } else if ((m = trimmed.match(/^[-*•]\s+(.*)$/))) {
+          addItem('ul', m[1]);
+        } else if ((m = trimmed.match(/^\d+[.)]\s+(.*)$/))) {
+          addItem('ol', m[1]);
         } else {
-          list = null;
+          list = null; listType = '';
           if (!para) { para = document.createElement('p'); box.appendChild(para); }
           else para.appendChild(document.createElement('br'));
           inline(para, trimmed);
         }
       });
+      if (fence) box.appendChild(codeBlock(fence.lines, fence.lang));   // reply cut off before the closing fence
       return box;
     }
 
@@ -533,7 +612,7 @@
         box.appendChild(wrap);
       });
       box.appendChild(score);
-      again.addEventListener('click', function () { resultEl.replaceChildren(renderQuiz(questions)); });
+      again.addEventListener('click', function () { box.parentNode.replaceChildren(renderQuiz(questions)); });
       updateScore();
       return box;
     }
@@ -548,6 +627,97 @@
       });
       return dl;
     }
+
+    /* ----- showing and saving results ----- */
+    var panel = document.getElementById('assistPanel');
+    var toggle = document.getElementById('assistToggle');
+    var savedBox = document.getElementById('savedBox');
+    var savedList = document.getElementById('savedList');
+    var savedCount = document.getElementById('savedCount');
+    var saved = [];
+    var openId = null;
+    try { saved = JSON.parse(document.getElementById('savedResults').textContent) || []; } catch (e) { saved = []; }
+
+    function whenText(iso) {
+      var d = new Date(iso);
+      if (isNaN(d)) return '';
+      return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    function subtitle(r) {
+      if (r.mode === 'ask' && r.question) return r.question;
+      return r.filename || 'No file';
+    }
+
+    function showResult(r) {
+      openId = r.id;
+      var wrap = document.createElement('div');
+      var head = document.createElement('div'); head.className = 'result-head';
+      var title = document.createElement('strong'); title.textContent = r.label || r.mode;
+      var sub = document.createElement('span'); sub.textContent = subtitle(r) + (r.created ? ' - ' + whenText(r.created) : '');
+      head.appendChild(title); head.appendChild(sub);
+      var body = document.createElement('div');
+      if (r.quiz) body.appendChild(renderQuiz(r.quiz));
+      else if (r.keywords) body.appendChild(renderKeywords(r.keywords));
+      else body.appendChild(renderMarkdown(r.text || ''));
+      wrap.appendChild(head); wrap.appendChild(body);
+      if (r.truncated) {
+        var note = document.createElement('p'); note.className = 'answer-meta';
+        note.textContent = 'The file was long, so only the first part was used.';
+        wrap.appendChild(note);
+      }
+      resultEl.replaceChildren(wrap);
+      renderSaved();
+    }
+
+    function renderSaved() {
+      savedBox.hidden = saved.length === 0;
+      savedCount.textContent = saved.length ? '(' + saved.length + ')' : '';
+      savedList.replaceChildren();
+      saved.forEach(function (r) {
+        var li = document.createElement('li'); li.className = 'saved-item' + (r.id === openId ? ' is-open' : '');
+        var open = document.createElement('button'); open.type = 'button'; open.className = 'saved-open';
+        var t1 = document.createElement('span'); t1.className = 's-title'; t1.textContent = (r.label || r.mode) + ' - ' + whenText(r.created);
+        var t2 = document.createElement('span'); t2.className = 's-sub'; t2.textContent = subtitle(r);
+        open.appendChild(t1); open.appendChild(t2);
+        open.addEventListener('click', function () { showResult(r); resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'saved-del';
+        del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete saved ' + (r.label || r.mode));
+        var timer = null;
+        del.addEventListener('click', function () {
+          if (!del.classList.contains('confirm')) {
+            del.classList.add('confirm'); del.textContent = 'Sure?';
+            timer = setTimeout(function () { del.classList.remove('confirm'); del.textContent = 'Delete'; }, 3000);
+            return;
+          }
+          clearTimeout(timer);
+          del.disabled = true;
+          fetch(assist.dataset.deleteUrl.replace('/0/delete/', '/' + r.id + '/delete/'), {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'X-CSRFToken': Taskat.csrf(), 'X-Requested-With': 'XMLHttpRequest' }
+          }).then(function (res) {
+            if (!res.ok) throw new Error('failed');
+            saved = saved.filter(function (x) { return x.id !== r.id; });
+            if (openId === r.id) { openId = null; resultEl.replaceChildren(); }
+            renderSaved();
+          }).catch(function () {
+            del.disabled = false; del.classList.remove('confirm'); del.textContent = 'Delete';
+            setStatus('Could not delete. Try again.', true);
+          });
+        });
+        li.appendChild(open); li.appendChild(del); savedList.appendChild(li);
+      });
+    }
+
+    function setPanel(open) {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Close AI mode' : 'Start AI mode';
+      toggle.classList.toggle('btn-primary', !open);
+      if (open) setMode(mode);
+    }
+    toggle.addEventListener('click', function () { setPanel(panel.hidden); });
+    renderSaved();
 
     function busyState(on) {
       busy = on;
@@ -583,16 +753,9 @@
         busyState(false);
         if (!r.ok) { setStatus(r.error || 'Something went wrong. Try again.', true); return; }
         setStatus('');
-        var out = document.createElement('div');
-        if (r.quiz) out.appendChild(renderQuiz(r.quiz));
-        else if (r.keywords) out.appendChild(renderKeywords(r.keywords));
-        else out.appendChild(renderMarkdown(r.text || ''));
-        if (r.truncated) {
-          var note = document.createElement('p'); note.className = 'answer-meta';
-          note.textContent = 'The file was long, so only the first part was used.';
-          out.appendChild(note);
-        }
-        resultEl.replaceChildren(out);
+        saved.unshift(r);
+        renderSaved();
+        showResult(r);
       }).catch(function () {
         busyState(false);
         setStatus('Could not reach the server. Check your connection and try again.', true);

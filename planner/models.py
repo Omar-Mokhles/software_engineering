@@ -73,3 +73,47 @@ class TaskLink(models.Model):
     @property
     def label(self):
         return self.title or self.domain or self.url
+
+
+class AssistantResult(models.Model):
+    """One saved answer of the study assistant, kept with the task it was made for."""
+    MODE_LABELS = {
+        'summarize': 'Summary',
+        'explain': 'Explanation',
+        'quiz': 'Quiz',
+        'keywords': 'Keywords',
+        'ask': 'Answer',
+    }
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='ai_results')
+    mode = models.CharField(max_length=20)
+    filename = models.CharField(max_length=255, blank=True)
+    question = models.CharField(max_length=1000, blank=True)
+    # One of {"text": "..."}, {"quiz": [...]} or {"keywords": [...]}
+    content = models.JSONField(default=dict)
+    truncated = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.label} for {self.task}'
+
+    @property
+    def label(self):
+        return self.MODE_LABELS.get(self.mode, self.mode.title())
+
+    def as_dict(self):
+        """What the page needs to show this result again."""
+        return {
+            'id': self.pk,
+            'mode': self.mode,
+            'label': self.label,
+            'filename': self.filename,
+            'question': self.question,
+            'truncated': self.truncated,
+            'created': self.created_at.isoformat(),
+            **self.content,
+        }
+

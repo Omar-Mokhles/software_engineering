@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Subject, Task, TaskLink
+from .models import AssistantResult, Subject, Task, TaskLink
 
 @admin.register(Subject)
 class SubjectAdmin(admin.ModelAdmin):
@@ -15,3 +15,8 @@ class TaskAdmin(admin.ModelAdmin):
 @admin.register(TaskLink)
 class TaskLinkAdmin(admin.ModelAdmin):
     list_display = ('label', 'task', 'url')
+
+
+@admin.register(AssistantResult)
+class AssistantResultAdmin(admin.ModelAdmin):
+    list_display = ('label', 'task', 'filename', 'created_at')
