@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from accounts.models import UserSettings
 from planner import assistant
-from planner.models import Subject, Task, TaskLink
+from planner.models import AssistantResult, Subject, Task, TaskLink
 
 
 class Base(TestCase):
@@ -388,3 +388,96 @@ class GeminiCallTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['quiz'][0]['answer_index'], 1)
       
+
+
+class SavedResultTests(AssistantTests):
+    """Assistant answers are saved on the task (reuses the setUp of AssistantTests)."""
+
+    def delete_url(self, task, result):
+        return reverse('planner:task_ai_result_delete', args=[task.pk, result.pk])
+
+    def test_result_is_saved_and_returned(self):
+        with llm('## Title\n- point'):
+            r = self.post(mode='summarize', file=self.txt())
+        body = r.json()
+        saved = AssistantResult.objects.get()
+        self.assertEqual((saved.task, saved.mode, saved.filename), (self.task, 'summarize', 'notes.txt'))
+        self.assertEqual(saved.content, {'text': '## Title\n- point'})
+        self.assertEqual(body['id'], saved.pk)
+        self.assertEqual(body['label'], 'Summary')
+        self.assertIn('created', body)
+
+    def test_quiz_and_keywords_content_saved(self):
+        quiz = {'questions': [{'question': 'Q?', 'options': ['a', 'b'], 'answer_index': 0}]}
+        with llm(json.dumps(quiz)):
+            self.post(mode='quiz', file=self.txt())
+        with llm('{"keywords":[{"term":"ATP","meaning":"energy"}]}'):
+            self.post(mode='keywords', file=self.txt())
+        modes = {r.mode: r.content for r in AssistantResult.objects.all()}
+        self.assertEqual(modes['quiz']['quiz'][0]['answer_index'], 0)
+        self.assertEqual(modes['keywords']['keywords'][0]['term'], 'ATP')
+
+    def test_question_only_stored_for_ask(self):
+        with llm('ok'):
+            self.post(mode='ask', question='Why?')
+            self.post(mode='summarize', file=self.txt(), question='ignored')
+        by_mode = {r.mode: r for r in AssistantResult.objects.all()}
+        self.assertEqual(by_mode['ask'].question, 'Why?')
+        self.assertEqual(by_mode['summarize'].question, '')
+
+    def test_failed_run_saves_nothing(self):
+        with llm('not json'):
+            self.post(mode='quiz', file=self.txt())
+        self.assertEqual(AssistantResult.objects.count(), 0)
+
+    def test_saved_results_on_detail_page_newest_first(self):
+        old = AssistantResult.objects.create(task=self.task, mode='explain', content={'text': 'old'})
+        new = AssistantResult.objects.create(task=self.task, mode='ask', question='q', content={'text': 'new'})
+        AssistantResult.objects.create(task=self.other_task, mode='ask', content={'text': 'NOT MINE'})
+        page = self.client.get(reverse('planner:task_detail', args=[self.task.pk]))
+        ids = [r['id'] for r in page.context['saved_results']]
+        self.assertEqual(ids, [new.pk, old.pk])
+        self.assertNotContains(page, 'NOT MINE')
+        self.assertContains(page, 'Start AI mode')
+
+    def test_html_in_saved_text_is_escaped_in_page(self):
+        AssistantResult.objects.create(task=self.task, mode='ask',
+                                       content={'text': '</script><script>alert(1)</script>'})
+        page = self.client.get(reverse('planner:task_detail', args=[self.task.pk]))
+        self.assertNotContains(page, '</script><script>alert(1)')
+
+    def test_delete_own_result(self):
+        res = AssistantResult.objects.create(task=self.task, mode='ask', content={'text': 'x'})
+        r = self.client.post(self.delete_url(self.task, res))
+        self.assertEqual(r.json(), {'ok': True})
+        self.assertFalse(AssistantResult.objects.filter(pk=res.pk).exists())
+
+    def test_cannot_delete_someone_elses_result(self):
+        res = AssistantResult.objects.create(task=self.other_task, mode='ask', content={'text': 'x'})
+        self.assertEqual(self.client.post(self.delete_url(self.other_task, res)).status_code, 404)
+        # right owner's task id but wrong result pairing also fails
+        mine = AssistantResult.objects.create(task=self.task, mode='ask', content={'text': 'y'})
+        self.assertEqual(self.client.post(reverse('planner:task_ai_result_delete',
+                                                  args=[self.task.pk, res.pk])).status_code, 404)
+        self.assertTrue(AssistantResult.objects.filter(pk__in=[res.pk, mine.pk]).count() == 2)
+
+    def test_delete_requires_post_and_login(self):
+        res = AssistantResult.objects.create(task=self.task, mode='ask', content={'text': 'x'})
+        self.assertEqual(self.client.get(self.delete_url(self.task, res)).status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.client.post(self.delete_url(self.task, res)).status_code, 302)
+
+    def test_keeps_only_newest_30(self):
+        from planner.views import MAX_SAVED_RESULTS_PER_TASK
+        for i in range(MAX_SAVED_RESULTS_PER_TASK):
+            AssistantResult.objects.create(task=self.task, mode='ask', content={'text': str(i)})
+        with llm('latest'):
+            self.post(mode='ask', question='q')
+        self.assertEqual(self.task.ai_results.count(), MAX_SAVED_RESULTS_PER_TASK)
+        self.assertEqual(self.task.ai_results.first().content, {'text': 'latest'})
+
+    def test_results_deleted_with_task(self):
+        AssistantResult.objects.create(task=self.task, mode='ask', content={'text': 'x'})
+        self.task.delete()
+        self.assertEqual(AssistantResult.objects.count(), 0)
+

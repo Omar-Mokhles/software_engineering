@@ -30,4 +30,5 @@ urlpatterns = [
 
     # Study assistant
     path('tasks/<int:pk>/assistant/', views.task_assistant, name='task_assistant'),
+    path('tasks/<int:pk>/assistant/results/<int:result_pk>/delete/', views.task_ai_result_delete, name='task_ai_result_delete'),
 ]
