@@ -1,47 +1,10 @@
 {% extends 'base.html' %}
+{% block page %}page-subject-list{% endblock %}
 
 {% block title %}Subjects{% endblock %}
 
 {% block content %}
 
-<style>
-  .search { position: relative; max-width: 420px; margin-bottom: 36px; }
-  .search .icon { position: absolute; left: 14px; top: 14px; color: var(--muted); pointer-events: none; }
-  .search input { padding-left: 44px; }
-
-  .subject-rows { list-style: none; margin: 0 -12px; padding: 0; }
-  .subject-row {
-    position: relative;
-    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 20px;
-    padding: 22px 12px 22px 36px;
-    border-bottom: 1px solid var(--line);
-    transition: background .15s;
-  }
-  .subject-row::before {
-    content: ""; position: absolute; left: 12px; top: 22px; bottom: 22px; width: 4px;
-    border-radius: 2px; background: var(--c);
-  }
-  .subject-row:first-child { border-top: 1px solid var(--line); }
-  .subject-row:hover { background: linear-gradient(90deg, var(--deep), transparent 85%); }
-  .subject-name { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
-  .subject-name::after { content: ""; position: absolute; inset: 0; }
-  .subject-desc { margin-top: 2px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  .subject-progress { height: 3px; margin-top: 14px; max-width: 360px; border-radius: 2px; background: var(--line); overflow: hidden; }
-  .subject-progress div { height: 100%; border-radius: 2px; background: var(--c); }
-  .subject-count { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .subject-row .actions { position: relative; z-index: 1; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
-  .subject-row:hover .actions, .subject-row:focus-within .actions { opacity: 1; }
-  @media (hover: none) { .subject-row .actions { opacity: 1; } }
-
-  .add-row { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 20px; color: var(--muted); transition: color .15s; }
-  .add-row:hover { color: var(--lamp-text); }
-
-  @media (max-width: 640px) {
-    .subject-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
-    .subject-count { grid-column: 1; }
-    .subject-row .actions { grid-column: 2; grid-row: 1 / span 2; opacity: 1; }
-  }
-</style>
 
 <div class="head">
   <div>
@@ -107,24 +70,3 @@
 
 {% endblock %}
 
-{% block scripts %}
-<script>
-  (function () {
-    var input = document.getElementById('searchInput');
-    if (!input) return;
-    var cards = document.querySelectorAll('.subject-row');
-    var none = document.getElementById('noResults');
-
-    input.addEventListener('input', function () {
-      var text = input.value.toLowerCase().trim();
-      var visible = 0;
-      cards.forEach(function (card) {
-        var match = card.dataset.name.indexOf(text) !== -1;
-        card.hidden = !match;
-        if (match) visible++;
-      });
-      none.hidden = visible !== 0;
-    });
-  })();
-</script>
-{% endblock %}
