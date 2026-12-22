@@ -162,16 +162,16 @@ Feature: Be sure that my subjects and tasks are visible only to me
 
 ## 4. Non-functional requirements
 
-| ID | Type | Requirement |
-|---|---|---|
-| NFR-01 | Performance | The task list and the dashboard return their response in under 2 seconds for a student with 500 tasks while 50 users are connected at the same time. |
-| NFR-02 | Security | Passwords are stored only as salted hashes using Django's password hasher (PBKDF2-SHA256 or stronger); a database inspection must show no plain-text password. |
-| NFR-03 | Security | 100% of subject and task pages require login (a visitor gets a redirect to the login page), and a request for another user's object returns 404; verified by automated tests. |
-| NFR-04 | Security | No secret (SECRET_KEY, database password) is committed to the repository; all of them are read from environment variables, verified by scanning the repo history with zero findings. |
-| NFR-05 | Usability | At least 90% of 5 test users create an account, a first subject and a first task in under 3 minutes without any instructions. |
-| NFR-06 | Usability | All pages stay usable (no horizontal scrolling, no overlapping elements) at screen widths from 360 px to 1920 px in the latest versions of Chrome, Firefox and Edge. |
-| NFR-07 | Availability | The deployed application is available at least 99% of the time during the semester demo period, measured weekly. |
-| NFR-08 | Maintainability | Automated tests cover at least 70% of the code in the models, forms and views, and all tests pass before each merge to main. |
+| ID | Type | Requirement | Priority |
+|---|---|---|---|
+| NFR-01 | Performance | The task list and the dashboard return their response in under 2 seconds for a student with 500 tasks while 50 users are connected at the same time. | Should |
+| NFR-02 | Security | Passwords are stored only as salted hashes using Django's password hasher (PBKDF2-SHA256 or stronger); a database inspection must show no plain-text password. | Must |
+| NFR-03 | Security | 100% of subject and task pages require login (a visitor gets a redirect to the login page), and a request for another user's object returns 404; verified by automated tests. | Must |
+| NFR-04 | Security | No secret (SECRET_KEY, database password) is committed to the repository; all of them are read from environment variables, verified by scanning the repo history with zero findings. | Must |
+| NFR-05 | Usability | At least 90% of 5 test users create an account, a first subject and a first task in under 3 minutes without any instructions. | Should |
+| NFR-06 | Usability | All pages stay usable (no horizontal scrolling, no overlapping elements) at screen widths from 360 px to 1920 px in the latest versions of Chrome, Firefox and Edge. | Should |
+| NFR-07 | Availability | The deployed application is available at least 99% of the time during the semester demo period, measured weekly. | Should |
+| NFR-08 | Maintainability | Automated tests cover at least 70% of the code in the models, forms and views, and all tests pass before each merge to main. | Should |
 
 ## 5. MoSCoW summary and MVP scope
 
