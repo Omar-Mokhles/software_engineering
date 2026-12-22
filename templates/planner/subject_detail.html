@@ -1,40 +1,10 @@
 {% extends 'base.html' %}
+{% block page %}page-subject-detail{% endblock %}
 
 {% block title %}{{ subject.name }}{% endblock %}
 
 {% block content %}
 
-<style>
-  /* The subject's own colour tints the top of its page */
-  .subject-hero {
-    position: relative; margin: 0 0 56px; padding-top: 8px;
-  }
-  .subject-hero::before {
-    content: ""; position: absolute; z-index: -1; pointer-events: none;
-    inset: -160px -30% -80px -30%;
-    background: radial-gradient(ellipse 38% 55% at 38% 45%, color-mix(in srgb, var(--c) 22%, transparent), transparent 100%);
-  }
-  .subject-hero h1 {
-    font-family: var(--font-display); font-weight: 600;
-    font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1.02; letter-spacing: -.035em;
-    overflow-wrap: anywhere;
-  }
-  .hero-desc { margin-top: 16px; max-width: 56ch; color: var(--muted); font-size: 1.0625rem; }
-  .hero-desc.blank { color: var(--faint); }
-
-  .progress-line { margin-top: 36px; max-width: 520px; }
-  .progress-line .stats { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--muted); margin-bottom: 12px; }
-  .progress-line .stats b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .progress { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-  .progress div { width: 0; height: 100%; background: var(--c); transition: width .5s ease; }
-
-  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 24px; }
-
-  .tasks-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
-  .tasks-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.625rem; letter-spacing: -.02em; }
-
-  @media (max-width: 640px) { .subject-hero { margin-bottom: 40px; } }
-</style>
 
 <a class="back" href="{% url 'planner:subject_list' %}"><svg class="icon"><use href="#i-arrow-left"/></svg>Subjects</a>
 
@@ -105,51 +75,3 @@
 
 {% endblock %}
 
-{% block scripts %}
-<script>
-  (function () {
-    var tabs = document.querySelectorAll('.filter-btn');
-    var none = document.getElementById('noFilterResults');
-    var active = 'all';
-
-    function live() {
-      return Array.prototype.filter.call(document.querySelectorAll('.task-row'),
-        function (r) { return !r.classList.contains('is-deleting'); });
-    }
-
-    function update() {
-      var rows = live();
-      var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
-      var visible = 0;
-
-      rows.forEach(function (row) {
-        var s = row.dataset.status;
-        if (counts[s] !== undefined) counts[s]++;
-        var show = active === 'all' || s === active;
-        row.hidden = !show;
-        if (show) visible++;
-      });
-
-      document.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.dataset.count]; });
-
-      var percent = rows.length ? Math.round(counts.completed / rows.length * 100) : 0;
-      document.getElementById('totalTasks').textContent = rows.length;
-      document.getElementById('doneCount').textContent = counts.completed;
-      document.getElementById('percentText').textContent = percent + '%';
-      document.getElementById('progressBar').style.width = percent + '%';
-      if (none) none.hidden = visible !== 0;
-    }
-
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        active = tab.dataset.filter;
-        tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
-        update();
-      });
-    });
-
-    document.addEventListener('taskat:change', update);
-    update();
-  })();
-</script>
-{% endblock %}

@@ -1,15 +1,10 @@
 {% extends 'base.html' %}
+{% block page %}page-task-list{% endblock %}
 
 {% block title %}Tasks{% endblock %}
 
 {% block content %}
 
-<style>
-  .summary { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-bottom: 20px; color: var(--muted); }
-  .summary b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .summary .late b { color: var(--coral); }
-  .foot-count { margin-top: 20px; color: var(--muted); font-size: .9375rem; }
-</style>
 
 <div class="head">
   <div>
@@ -61,54 +56,3 @@
 
 {% endblock %}
 
-{% block scripts %}
-<script>
-  (function () {
-    if (!document.querySelector('.task-row')) return;
-
-    var tabs = document.querySelectorAll('.filter-btn');
-    var none = document.getElementById('noFilterResults');
-    var active = 'all';
-
-    function live() {
-      return Array.prototype.filter.call(document.querySelectorAll('.task-row'),
-        function (r) { return !r.classList.contains('is-deleting'); });
-    }
-
-    // Recount everything and apply the active filter (runs on load and after any change)
-    function update() {
-      var rows = live();
-      var counts = { all: rows.length, pending: 0, in_progress: 0, completed: 0, cancelled: 0 };
-      var late = 0, visible = 0;
-
-      rows.forEach(function (row) {
-        var s = row.dataset.status;
-        if (counts[s] !== undefined) counts[s]++;
-        if (row.classList.contains('is-late')) late++;
-        var show = active === 'all' || s === active;
-        row.hidden = !show;
-        if (show) visible++;
-      });
-
-      document.querySelectorAll('[data-count]').forEach(function (el) { el.textContent = counts[el.dataset.count]; });
-      document.getElementById('overdueCount').textContent = late;
-      document.getElementById('progressCount').textContent = counts.in_progress;
-      document.getElementById('doneCount').textContent = counts.completed;
-      document.getElementById('shownCount').textContent = visible;
-      document.getElementById('totalCount').textContent = rows.length;
-      none.hidden = visible !== 0;
-    }
-
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        active = tab.dataset.filter;
-        tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
-        update();
-      });
-    });
-
-    document.addEventListener('taskat:change', update);
-    update();
-  })();
-</script>
-{% endblock %}

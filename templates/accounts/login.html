@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block page %}page-login{% endblock %}
 
 {% block title %}Log in{% endblock %}
 
@@ -50,20 +51,3 @@
 
 {% endblock %}
 
-{% block scripts %}
-<script>
-  // Show or hide the password
-  (function () {
-    var input = document.getElementById('password');
-    var btn   = document.getElementById('togglePassword');
-    var icon  = document.getElementById('eyeIcon');
-
-    btn.addEventListener('click', function () {
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      icon.setAttribute('href', show ? '#i-eye-off' : '#i-eye');
-      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
-  })();
-</script>
-{% endblock %}
